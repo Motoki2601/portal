@@ -11,9 +11,10 @@ import BookFilterBar from './components/BookFilterBar';
 interface Props {
   user: User;
   onBack: () => void;
+  onOpenReadingShelf: () => void;
 }
 
-export default function BooksPage({ user, onBack }: Props) {
+export default function BooksPage({ user, onBack, onOpenReadingShelf }: Props) {
   const { items, upsert, remove, saveError, ready, loadError } = useCollection<BookItem>(user.uid, subscribeBooks, saveBooks);
   const [editItem, setEditItem] = useState<BookItem | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -47,6 +48,15 @@ export default function BooksPage({ user, onBack }: Props) {
     <CollectionPage
       title="✦ 読んだ本"
       onBack={onBack}
+      headerAction={(
+        <button
+          type="button"
+          onClick={onOpenReadingShelf}
+          className="ml-auto rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+        >
+          Gitの読書棚
+        </button>
+      )}
       emptyIcon="📚"
       itemCount={filtered.length}
       totalCount={items.length}

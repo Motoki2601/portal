@@ -5,8 +5,9 @@ import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
 import BooksPage from './BooksPage';
+import ReadingShelf from './ReadingShelf';
 
-type View = 'portal' | 'wishlist' | 'recipes' | 'books';
+type View = 'portal' | 'wishlist' | 'recipes' | 'books' | 'reading-shelf';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -26,7 +27,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const openView = (next: 'wishlist' | 'recipes' | 'books') => {
+  const openView = (next: Exclude<View, 'portal'>) => {
     history.pushState({ view: next }, '');
     setView(next);
   };
@@ -64,7 +65,11 @@ export default function App() {
   }
 
   if (view === 'books') {
-    return <BooksPage user={user} onBack={goBack} />;
+    return <BooksPage user={user} onBack={goBack} onOpenReadingShelf={() => openView('reading-shelf')} />;
+  }
+
+  if (view === 'reading-shelf') {
+    return <ReadingShelf key={user.uid} onBack={goBack} />;
   }
 
   return (

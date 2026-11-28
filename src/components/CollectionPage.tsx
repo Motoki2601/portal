@@ -4,6 +4,7 @@ import { Plus, ArrowLeft, AlertTriangle } from 'lucide-react';
 interface Props {
   title: string;
   onBack: () => void;
+  headerAction?: ReactNode;
   emptyIcon: string;
   itemCount: number;
   totalCount: number;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export default function CollectionPage({
-  title, onBack, emptyIcon, itemCount, totalCount, onAdd,
+  title, onBack, headerAction, emptyIcon, itemCount, totalCount, onAdd,
   filterBar, footerExtra, modal, saveError, ready = true, loadError = false, children,
 }: Props) {
   return (
@@ -34,6 +35,7 @@ export default function CollectionPage({
             <ArrowLeft size={18} />
           </button>
           <h1 className="text-lg font-bold tracking-tight text-indigo-900">{title}</h1>
+          {headerAction}
         </div>
       </header>
 
