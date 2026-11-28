@@ -154,3 +154,12 @@ CSV保存後に`POST /purchase-history/match-products`へ空JSONを送る。商�
 transport非依存の `createCommerceTools` と注入providerの `runCommerceConversation`、訂正・切替・推薦transactionを提供する。
 save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存snapshotが大きくても書込み成功後に応答サイズ上限で失敗させない。直接 `POST /recommendations` は従来どおり完全な推薦snapshotを返し、同じmutation IDの再送は同じID/保存内容になる。
 実AI/検索providerと会話UIの接続は後続。詳細・入力フィールドは [conversation-tools.md](../docs/personal-commerce/conversation-tools.md)。
+
+## Gitの読書棚
+
+`GET /reading-shelf` は本人のFirebase IDトークンを検証し、`life` の `main:notes/reading_log.md` をその都度読み取る。読書メモを含むレスポンスは `Cache-Control: no-store` で返す。Firestoreへの書き込みは行わない。
+
+1. 読書棚用のGitHub Appを `Motoki2601/life` のみにインストールし、リポジトリ権限の Contents を Read-only にする。
+2. 既存のPortal APIに `READING_SHELF_UID`（`ALLOWED_UIDS` 内の本人UID）、`READING_GITHUB_APP_ID`、`READING_GITHUB_INSTALLATION_ID` を設定する。GitHub AppのPEM秘密鍵はCloud RunからSecret Managerの `READING_GITHUB_PRIVATE_KEY` として渡す。4項目を設定しない場合は既存のAPIだけが有効になる。
+3. APIを先にデプロイし、本人で200、未認証で401、別アカウントで403を確認する。既存のAPIが稼働しているかはCloud Runで確認する。
+4. PortalリポジトリのActions変数 `VITE_READING_SHELF_API_ORIGIN` にAPIのHTTPS originを設定してPagesをデプロイする。Gitで一件更新し、読書棚の開き直しで反映を確認する。

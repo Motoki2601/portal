@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readingShelf, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -35,6 +35,16 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
       }
       const uid = claims?.uid;
       if (!allowedUids.includes(uid)) throw new AppError('FORBIDDEN', 'User is not allowed', 403);
+      if (req.method === 'GET' && url.pathname === '/reading-shelf' && readingShelf) {
+        if (uid !== readingShelf.ownerUid) throw new AppError('FORBIDDEN', 'User is not allowed', 403);
+        if (url.search) throw invalid('Query parameters are not accepted');
+        try {
+          send(200, { markdown: await readingShelf.read() });
+        } catch {
+          throw new AppError('UNAVAILABLE', 'Reading log unavailable', 503, true);
+        }
+        return;
+      }
       if (req.method === 'GET' && url.pathname === '/me') { send(200, { uid }); return; }
       if (req.method === 'GET' && url.pathname === '/purchase-history') {
         for (const name of new Set(url.searchParams.keys())) if (url.searchParams.getAll(name).length !== 1) throw invalid('Repeated query parameter');

@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { generateKeyPairSync, verify } from 'node:crypto';
 import { createApplication } from '../application.mjs';
 import { createApi } from '../http.mjs';
+import { createReadingSource } from '../reading-shelf.mjs';
 
 const orders = [{ id: 'order-a', orderedOn: '2026-07-01', revision: 2, userOverrides: { orderedOn: { value: '2026-07-04', observationId: 'correction-a' } } }, { id: 'order-b', orderedOn: '2026-07-03', revision: 1 }];
 const lines = [{ id: 'line-a', orderId: 'order-a', productId: 'product-a', quantity: 2, amountMinor: 900 }, { id: 'line-b', orderId: 'order-b', productId: 'product-b', quantity: null, amountMinor: null }];
@@ -49,4 +51,62 @@ test('HTTP authentication, origin, validation and uid boundary', async t => {
   const preflight = await fetch(url + '/purchase-history', { method: 'OPTIONS', headers: { Origin: 'https://motoki2601.github.io', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
   assert.equal(preflight.status, 204); assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://motoki2601.github.io');
   assert.equal((await get('/arbitrary-db-query', 'owner-token')).status, 404);
+});
+
+test('reading shelf only returns the latest Git log to its owner', async t => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const token = 'fixture-installation-token';
+  let markdown = '架空の読書記録';
+  let unauthorizedGitResponse = false;
+  let reads = 0;
+  const read = createReadingSource({
+    appId: '17',
+    installationId: '42',
+    privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    fetcher: async (url, init) => {
+      assert.equal(init.redirect, 'error');
+      if (init.method === 'POST') {
+        assert.equal(url, 'https://api.github.com/app/installations/42/access_tokens');
+        assert.deepEqual(JSON.parse(init.body), { repositories: ['life'], permissions: { contents: 'read' } });
+        const [header, claims, signature] = init.headers.Authorization.slice(7).split('.');
+        assert.equal(JSON.parse(Buffer.from(claims, 'base64url')).iss, '17');
+        assert(verify('RSA-SHA256', Buffer.from(`${header}.${claims}`), publicKey, Buffer.from(signature, 'base64url')));
+        return Response.json({ token });
+      }
+      assert.equal(url, 'https://api.github.com/repos/Motoki2601/life/contents/notes/reading_log.md?ref=main');
+      assert.equal(init.headers.Authorization, `Bearer ${token}`);
+      reads++;
+      if (unauthorizedGitResponse) return Response.json({ message: 'secret upstream details' }, { status: 403 });
+      const content = Buffer.from(markdown);
+      return Response.json({ type: 'file', encoding: 'base64', size: content.length, content: content.toString('base64') });
+    },
+  });
+  const logs = [];
+  const server = createApi({
+    application: {},
+    allowedOrigins: ['https://motoki2601.github.io'],
+    allowedUids: ['owner', 'other-commerce-user'],
+    verifyToken: async token => ({ uid: token }),
+    readingShelf: { ownerUid: 'owner', read },
+    log: entry => logs.push(entry),
+  });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const endpoint = `http://127.0.0.1:${server.address().port}/reading-shelf`;
+  const get = (uid, query = '') => fetch(endpoint + query, { headers: uid ? { Authorization: `Bearer ${uid}` } : {} });
+  assert.equal((await get()).status, 401);
+  assert.equal((await get('other-commerce-user')).status, 403);
+  assert.equal((await get('owner', '?path=private.md')).status, 400);
+  assert.equal(reads, 0);
+  const initial = await get('owner');
+  assert.equal(initial.status, 200);
+  assert.equal(initial.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(await initial.json(), { markdown });
+  markdown = 'Gitで更新した架空の読書記録';
+  assert.deepEqual(await (await get('owner')).json(), { markdown });
+  unauthorizedGitResponse = true;
+  const failed = await get('owner');
+  assert.equal(failed.status, 503);
+  assert.doesNotMatch(await failed.text(), /secret upstream details|fixture-installation-token/);
+  assert(logs.every(entry => Object.keys(entry).sort().join(',') === 'code,requestId'));
 });

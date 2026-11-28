@@ -4,10 +4,9 @@ import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
-import BooksPage from './BooksPage';
 import ReadingShelf from './ReadingShelf';
 
-type View = 'portal' | 'wishlist' | 'recipes' | 'books' | 'reading-shelf';
+type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -64,19 +63,15 @@ export default function App() {
     return <RecipePage user={user} onBack={goBack} />;
   }
 
-  if (view === 'books') {
-    return <BooksPage user={user} onBack={goBack} onOpenReadingShelf={() => openView('reading-shelf')} />;
-  }
-
   if (view === 'reading-shelf') {
-    return <ReadingShelf key={user.uid} onBack={goBack} />;
+    return <ReadingShelf key={user.uid} user={user} onBack={goBack} />;
   }
 
   return (
     <Portal
       onOpenWishlist={() => openView('wishlist')}
       onOpenRecipes={() => openView('recipes')}
-      onOpenBooks={() => openView('books')}
+      onOpenReadingShelf={() => openView('reading-shelf')}
     />
   );
 }
