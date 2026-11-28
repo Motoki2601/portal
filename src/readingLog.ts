@@ -30,7 +30,7 @@ export function parseReadingLog(markdown: string): ReadingBook[] {
   );
   const divider = start < 0 ? [] : cells(lines[start + 1] ?? '');
   if (divider.length !== header.length || !divider.every(cell => separator.test(cell))) {
-    throw new Error('読書記録の表が見つかりません。Gitの reading_log.md を選んでください。');
+    throw new Error('読書記録の表が見つかりません。Gitの reading_log.md を確認してください。');
   }
 
   const books: ReadingBook[] = [];

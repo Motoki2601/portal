@@ -1,4 +1,5 @@
-import { useId, useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { User } from 'firebase/auth';
 import { ArrowLeft } from 'lucide-react';
 import { parseReadingLog, type ReadingBook } from './readingLog';
 
@@ -9,11 +10,43 @@ function searchText(value: string) {
   return value.normalize('NFKC').toLocaleLowerCase('ja').trim();
 }
 
-export default function ReadingShelf({ onBack }: { onBack: () => void }) {
-  const fileInput = useId();
-  const [books, setBooks] = useState<ReadingBook[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+async function loadBooks(user: User, signal: AbortSignal) {
+  const configuredOrigin = import.meta.env.VITE_READING_SHELF_API_ORIGIN;
+  if (!configuredOrigin) throw new Error('読書棚の接続先がまだ設定されていません。');
+
+  const url = new URL('/reading-shelf', configuredOrigin);
+  const isLocalDevelopment = import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(isLocalDevelopment && url.protocol === 'http:')) {
+    throw new Error('読書棚の接続先を確認してください。');
+  }
+
+  const token = await user.getIdToken();
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+    redirect: 'error',
+    signal,
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new Error('このアカウントでは読書棚を開けません。');
+  }
+  if (!response.ok) throw new Error('Gitの読書記録を取得できませんでした。');
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== 'object' || !('markdown' in payload) || typeof payload.markdown !== 'string') {
+    throw new Error('Gitの読書記録を読み込めませんでした。');
+  }
+  try {
+    return parseReadingLog(payload.markdown);
+  } catch {
+    throw new Error('Gitの読書記録の表を確認してください。');
+  }
+}
+
+export default function ReadingShelf({ user, onBack }: { user: User; onBack: () => void }) {
+  const [result, setResult] = useState<{ books: ReadingBook[] } | { error: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const books = result && 'books' in result ? result.books : null;
+  const error = result && 'error' in result ? result.error : '';
   const [view, setView] = useState<ShelfView>('作家別');
   const [selectedName, setSelectedName] = useState('');
   const [query, setQuery] = useState('');
@@ -35,25 +68,19 @@ export default function ReadingShelf({ onBack }: { onBack: () => void }) {
     (!term || searchText(`${book.title} ${book.credits}`).includes(term)),
   );
 
-  async function loadFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (!file) return;
-
-    setLoading(true);
-    setError('');
-    try {
-      const nextBooks = parseReadingLog(await file.text());
-      setBooks(nextBooks);
-      setView('作家別');
-      setSelectedName('');
-      setQuery('');
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'ファイルを読み込めませんでした。');
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    const request = new AbortController();
+    loadBooks(user, request.signal)
+      .then(books => {
+        if (!request.signal.aborted) setResult({ books });
+      })
+      .catch(error => {
+        if (!request.signal.aborted) setResult({
+          error: error instanceof Error ? error.message : 'Gitの読書記録を取得できませんでした。',
+        });
+      });
+    return () => request.abort();
+  }, [user, attempt]);
 
   const counts = { 作家別: null, 読了: finished.length, 読みたい: wishlist.length };
 
@@ -63,28 +90,25 @@ export default function ReadingShelf({ onBack }: { onBack: () => void }) {
         <div className="mx-auto flex max-w-5xl items-center px-5 py-3 sm:px-9">
           <button type="button" onClick={onBack} className="flex items-center gap-2 rounded px-1 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">
             <ArrowLeft size={16} aria-hidden="true" />
-            読んだ本に戻る
+            マイポータルに戻る
           </button>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-5 pt-8 pb-14 sm:px-9 sm:pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">読書棚</h1>
-          <div>
-            <input id={fileInput} type="file" accept=".md,.markdown,text/markdown,text/plain" className="peer sr-only" onChange={loadFile} disabled={loading} />
-            <label htmlFor={fileInput} className="inline-block cursor-pointer rounded-md bg-neutral-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-neutral-800">
-              {loading ? '読み込み中…' : books === null ? '読書記録を開く' : 'ファイルを選び直す'}
-            </label>
+        <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">読書棚</h1>
+        {error && (
+          <div className="mt-6 rounded-lg border border-neutral-300 bg-white p-5">
+            <p role="alert">{error}</p>
+            <button type="button" className="mt-3 rounded-md border border-neutral-400 px-3 py-2 text-sm font-medium hover:bg-neutral-100"
+              onClick={() => { setResult(null); setAttempt(current => current + 1); }}>
+              再読み込み
+            </button>
           </div>
-        </div>
-
-        {error && <p role="alert" className="mt-5 rounded-md border border-neutral-400 bg-white p-4 text-sm">{error}</p>}
+        )}
 
         {books === null ? (
-          <p className="mt-6 rounded-lg border border-neutral-200 bg-white px-5 py-6 leading-relaxed text-neutral-700">
-            Gitからダウンロードした <code className="text-sm font-medium">reading_log.md</code> を選ぶと、本がここに並びます。
-          </p>
+          !error && <p role="status" className="mt-6 text-neutral-700">読書記録を読み込んでいます。</p>
         ) : (
           <>
             <div role="group" aria-label="本の表示" className="mt-8 flex gap-5 border-b border-neutral-300 sm:gap-8">
