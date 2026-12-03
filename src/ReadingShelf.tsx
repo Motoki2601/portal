@@ -112,7 +112,7 @@ export default function ReadingShelf({ onBack }: { onBack: () => void }) {
               <ul className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
                 {shown.map((book, index) => (
                   <li key={book.url ?? book.title + '-' + book.credits + '-' + index} className="min-w-0">
-                    <div className="relative flex aspect-[3/4] flex-col overflow-hidden rounded-r-xl rounded-l-[4px] border border-black/5 p-3 pl-5 text-[#37332e] shadow-sm sm:p-5 sm:pl-7" style={{ backgroundColor: coverColor(book.title) }}>
+                    <div className="relative flex min-h-[200px] aspect-[3/4] flex-col overflow-hidden sm:min-h-[240px] rounded-r-xl rounded-l-[4px] border border-black/5 p-3 pl-5 text-[#37332e] shadow-sm sm:p-5 sm:pl-7" style={{ backgroundColor: coverColor(book.title) }}>
                       <div aria-hidden="true" className="absolute inset-y-0 left-0 w-2.5 border-r border-black/10 bg-black/5" />
                       <div aria-hidden="true" className="absolute -bottom-14 -right-10 h-40 w-40 rounded-full border border-black/10" />
                       <div aria-hidden="true" className="absolute -bottom-8 -right-16 h-40 w-40 rounded-full border border-black/10" />
