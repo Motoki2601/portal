@@ -69,7 +69,7 @@ export default function App() {
   }
 
   if (view === 'reading-shelf') {
-    return <ReadingShelf key={user.uid} onBack={goBack} />;
+    return <ReadingShelf key={user.uid} user={user} onBack={goBack} />;
   }
 
   return (

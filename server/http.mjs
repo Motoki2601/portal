@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -36,6 +36,11 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
       const uid = claims?.uid;
       if (!allowedUids.includes(uid)) throw new AppError('FORBIDDEN', 'User is not allowed', 403);
       if (req.method === 'GET' && url.pathname === '/me') { send(200, { uid }); return; }
+      if (req.method === 'GET' && url.pathname === '/life/reading') {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!readLifeReading) throw new AppError('UNAVAILABLE', 'Life reading is not configured', 503, true);
+        send(200, { content: await readLifeReading() }); return;
+      }
       if (req.method === 'GET' && url.pathname === '/purchase-history') {
         for (const name of new Set(url.searchParams.keys())) if (url.searchParams.getAll(name).length !== 1) throw invalid('Repeated query parameter');
         send(200, await application.getPurchaseHistory(uid, Object.fromEntries(url.searchParams))); return;

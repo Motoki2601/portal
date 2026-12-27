@@ -154,3 +154,7 @@ CSV保存後に`POST /purchase-history/match-products`へ空JSONを送る。商�
 transport非依存の `createCommerceTools` と注入providerの `runCommerceConversation`、訂正・切替・推薦transactionを提供する。
 save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存snapshotが大きくても書込み成功後に応答サイズ上限で失敗させない。直接 `POST /recommendations` は従来どおり完全な推薦snapshotを返し、同じmutation IDの再送は同じID/保存内容になる。
 実AI/検索providerと会話UIの接続は後続。詳細・入力フィールドは [conversation-tools.md](../docs/personal-commerce/conversation-tools.md)。
+
+## Life?????
+
+`GET /life/reading` ?Firebase ID token?UID allowlist?????Life? `main` ? `notes/reading_log.md` ?????????????`LIFE_GITHUB_DEPLOY_KEY` ?Life?????????deploy key???Secret Manager????????????????Git?????????
