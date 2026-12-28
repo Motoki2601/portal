@@ -29,7 +29,40 @@ export default function ReadingShelf({ onBack }: { onBack: () => void }) {
   const finished = useMemo(() => books?.filter(book => book.status === '読み終わった') ?? [], [books]);
   const wishlist = useMemo(() => books?.filter(book => book.status === '読みたい') ?? [], [books]);
   const authors = useMemo(() => {
-  
+    const counts = new Map<string, number>();
+    for (const book of finished) {
+      for (const name of book.names) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, 'ja'));
+  }, [finished]);
+
+  const matches = view === '読みたい' ? wishlist : finished;
+  const term = searchText(query);
+  const shown = matches.filter(book =>
+    (view !== '作家別' || !selectedName || book.names.includes(selectedName)) &&
+    (!term || searchText(`${book.title} ${book.credits}`).includes(term)),
+  );
+
+  async function loadFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+
+    setLoading(true);
+    setError('');
+    try {
+      const nextBooks = parseReadingLog(await file.text());
+      setBooks(nextBooks);
+      setView('作家別');
+      setSelectedName('');
+      setQuery('');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'ファイルを読み込めませんでした。');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#f8f5ef] text-[#37332e]">
       <header className="border-b border-[#e7dfd3]">
