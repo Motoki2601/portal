@@ -7,8 +7,8 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
 
-// The repository, branch and file are fixed; request input never reaches git.
-export function createLifeReadingReader(privateKey, run = exec) {
+// The repository, branch and files are fixed by the callers below; request input never reaches git.
+function createLifeReader(privateKey, paths, run) {
   if (!privateKey) return null;
   return async () => {
     const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
@@ -19,10 +19,48 @@ export function createLifeReadingReader(privateKey, run = exec) {
       await writeFile(hosts, hostKey, { mode: 0o600 });
       const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
       await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
-      const result = await run('git', ['-C', join(directory, 'repo'), 'show', 'HEAD:notes/reading_log.md'], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
-      return result.stdout;
+      const contents = [];
+      for (const path of paths) {
+        const result = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
+        contents.push(result.stdout);
+      }
+      return contents;
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
   };
+}
+
+export function createLifeReadingReader(privateKey, run = exec) {
+  const read = createLifeReader(privateKey, ['notes/reading_log.md'], run);
+  return read && (async () => (await read())[0]);
+}
+
+const DAY = 86400000;
+const WITHIN_DAYS = 14;
+
+// Only names and predicted dates leave the server. Items that are snoozed, awaiting
+// delivery or predicted with low confidence are left out, as in life's RUNBOOK.
+export function dueSupplies(estimates, items, syncState, today) {
+  const names = new Map(items.map(item => [item.item_id, item.name]));
+  const held = new Set((syncState.pending ?? []).map(entry => entry.item_id));
+  return {
+    estimatedOn: estimates.as_of,
+    items: estimates.items.flatMap(estimate => {
+      const { item_id: id, estimated_reorder_date: date, confidence } = estimate;
+      if (!estimate.tracking_enabled || !date || !['medium', 'high'].includes(confidence) || held.has(id) || !names.has(id)) return [];
+      if (estimate.snooze_until && today < estimate.snooze_until) return [];
+      const daysLeft = Math.round((Date.parse(date) - Date.parse(today)) / DAY);
+      return daysLeft > WITHIN_DAYS ? [] : [{ name: names.get(id), date, daysLeft, confidence }];
+    }).sort((a, b) => a.daysLeft - b.daysLeft),
+  };
+}
+
+export function createLifeSuppliesReader(privateKey, run = exec, now = () => new Date()) {
+  const read = createLifeReader(privateKey, ['inventory/derived/estimates.json', 'inventory/master/items.json', 'inventory/state/sync_state.json'], run);
+  return read && (async () => {
+    const [estimates, items, syncState] = (await read()).map(text => JSON.parse(text));
+    const today = new Date(now().getTime() + 9 * 3600000).toISOString().slice(0, 10);
+    return dueSupplies(estimates, items, syncState, today);
+  });
 }

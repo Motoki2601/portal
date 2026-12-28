@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -40,6 +40,11 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (url.search) throw invalid('Query parameters are not accepted');
         if (!readLifeReading) throw new AppError('UNAVAILABLE', 'Life reading is not configured', 503, true);
         send(200, { content: await readLifeReading() }); return;
+      }
+      if (req.method === 'GET' && url.pathname === '/life/supplies') {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!readLifeSupplies) throw new AppError('UNAVAILABLE', 'Life supplies is not configured', 503, true);
+        send(200, await readLifeSupplies()); return;
       }
       if (req.method === 'GET' && url.pathname === '/purchase-history') {
         for (const name of new Set(url.searchParams.keys())) if (url.searchParams.getAll(name).length !== 1) throw invalid('Repeated query parameter');

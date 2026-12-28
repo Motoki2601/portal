@@ -74,6 +74,7 @@ export default function App() {
 
   return (
     <Portal
+      user={user}
       onOpenWishlist={() => openView('wishlist')}
       onOpenRecipes={() => openView('recipes')}
       onOpenBooks={() => openView('books')}

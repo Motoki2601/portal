@@ -1,14 +1,16 @@
 import { LogOut, ShoppingBag, BookOpen, ChefHat, NotebookPen } from 'lucide-react';
-import { signOut } from 'firebase/auth';
+import { signOut, type User } from 'firebase/auth';
+import Supplies from './Supplies';
 import { auth } from './firebase';
 
 interface Props {
+  user: User;
   onOpenWishlist: () => void;
   onOpenRecipes: () => void;
   onOpenBooks: () => void;
 }
 
-export default function Portal({ onOpenWishlist, onOpenRecipes, onOpenBooks }: Props) {
+export default function Portal({ user, onOpenWishlist, onOpenRecipes, onOpenBooks }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-white to-slate-50">
       <header className="bg-white/80 backdrop-blur-sm border-b border-indigo-100/60 sticky top-0 z-40">
@@ -73,6 +75,8 @@ export default function Portal({ onOpenWishlist, onOpenRecipes, onOpenBooks }: P
             <p className="text-xs text-slate-400 mt-0.5">近日公開</p>
           </span>
         </div>
+
+        <Supplies user={user} />
       </main>
     </div>
   );
