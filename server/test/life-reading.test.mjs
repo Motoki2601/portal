@@ -29,7 +29,7 @@ test('Git reader uses fixed repository and file', async () => {
     return { stdout: 'sample' };
   });
   assert.equal(await read(), 'sample');
-  assert(calls[0][1].includes('git@github.com:Motoki2601/life.git'));
+  assert(calls[0][1].includes('git@github.com:Motoki2601/Personal-OS-Life.git'));
   assert(calls[1][1].includes('HEAD:notes/reading_log.md'));
 });
 

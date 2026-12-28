@@ -18,7 +18,7 @@ function createLifeReader(privateKey, paths, run) {
       await writeFile(key, privateKey, { mode: 0o600 });
       await writeFile(hosts, hostKey, { mode: 0o600 });
       const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
-      await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
+      await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
       const contents = [];
       for (const path of paths) {
         const result = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
