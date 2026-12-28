@@ -5,7 +5,6 @@ import Schedule from './Schedule';
 import Supplies from './Supplies';
 import { useCollection } from './hooks/useCollection';
 import { parseReadingLog, type ReadingBook } from './readingLog';
-import { spine } from './spine';
 import { saveItems, saveRecipes, subscribeItems, subscribeRecipes } from './storage';
 import type { RecipeItem, View, WishItem } from './types';
 import { useApi } from './useApi';
@@ -79,17 +78,9 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
             count={recipes.ready ? `${uncooked.length}件` : undefined} onOpen={() => onOpen('recipes')}>
             <TopNames items={uncooked} />
           </Tile>
-          <Tile title="読書棚" icon={<BookOpen size={20} className="max-sm:hidden" aria-hidden="true" />} className={`col-span-2 ${finished.length > 0 ? 'pb-0 sm:pb-0' : ''}`}
+          <Tile title="読書棚" icon={<BookOpen size={20} className="max-sm:hidden" aria-hidden="true" />} className="col-span-2"
             count={books.length > 0 ? `読了 ${finished.length}冊` : undefined} onOpen={() => onOpen('reading-shelf')}>
-            {finished.length > 0 && (
-              <span className="mt-3 flex w-full flex-col items-center gap-0.5">
-                {finished.slice(0, 6).map((book, index) => (
-                  <span key={index} style={spine(book.title)} className="rounded-xs px-3 py-2 text-sm leading-snug wrap-anywhere">
-                    {book.title}
-                  </span>
-                ))}
-              </span>
-            )}
+            {books.length > 0 && <span className="text-sm text-muted tabular-nums">読みたい {books.length - finished.length}冊</span>}
           </Tile>
           <Supplies user={user} />
         </div>
