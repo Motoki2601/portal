@@ -56,7 +56,9 @@ npm run build
 
 `main` ブランチへのpushで GitHub Actions (`.github/workflows/deploy.yml`) が GitHub Pages へ自動デプロイする。
 
-## Personal Commerce API
+## Personal Commerce API（凍結）
+
+2026-12-29に開発を凍結した。関連するIssueとPRは`凍結`ラベルを付けて閉じてあり、ブランチは残している。再開するときは該当のIssueとPRを開き直す。
 
 認証・購入履歴取得・商品状態の記録を行う別サーバー。画面からは使っておらず、こちらは引き続きFirebaseを使う。[server/README.md](server/README.md)にローカル実行・匿名fixture・検証・デプロイ手順を記載。
 
