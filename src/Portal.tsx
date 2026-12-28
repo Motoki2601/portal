@@ -1,4 +1,4 @@
-import { LogOut, ShoppingBag, BookOpen, ChefHat, NotebookPen } from 'lucide-react';
+import { LogOut, ShoppingBag, BookOpen, ChefHat, } from 'lucide-react';
 import { signOut, type User } from 'firebase/auth';
 import Supplies from './Supplies';
 import Schedule from './Schedule';
@@ -68,16 +68,6 @@ export default function Portal({ user, onOpenWishlist, onOpenRecipes, onOpenBook
             <p className="text-xs text-slate-400 mt-0.5">Lifeの読書記録を見る</p>
           </span>
         </button>
-
-        <div className="w-full flex items-center gap-4 bg-white/50 rounded-2xl px-5 py-4 border border-indigo-100/40 opacity-60">
-          <span className="flex items-center justify-center w-11 h-11 rounded-xl bg-slate-100 text-slate-400">
-            <NotebookPen size={20} />
-          </span>
-          <span>
-            <p className="font-semibold text-slate-500">つぶやきメモ</p>
-            <p className="text-xs text-slate-400 mt-0.5">近日公開</p>
-          </span>
-        </div>
 
         <Supplies user={user} />
       </main>
