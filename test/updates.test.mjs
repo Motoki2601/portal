@@ -2,9 +2,13 @@ import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, deferred, mount, startVite } from './render.mjs';
 
-const vite = await startVite();
+const list = `(uid, change) => { change({ items: [{ id: 'a', name: '秘密の品', rank: 1 }], ready: true }); return () => {}; }`;
+const vite = await startVite({
+  './storage': `export const subscribeItems = ${list}, subscribeRecipes = ${list}; export const saveItems = async () => {}, saveRecipes = async () => {};`,
+});
 after(() => vite.close());
 const { default: Updates } = await vite.load('/src/Updates.tsx');
+const { default: Portal } = await vite.load('/src/Portal.tsx');
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -38,4 +42,28 @@ test('an empty list and a failure are told apart', async t => {
   await failure.answer({}, 500);
   assert(failure.view.text().includes('取得できませんでした'));
   assert(!failure.view.text().includes('まだありません'));
+});
+
+test('sources are linked, a long list starts closed, and an older API without them still works', async t => {
+  const { view, answer } = await open(t);
+  const sources = count => Array.from({ length: count }, (_, i) => ({ title: `記事${i}`, url: `https://example.com/${i}` }));
+  await answer({ items: [update({ title: '少ない', sources: sources(1) }), update({ title: '多い', sources: sources(4) }), update({ title: 'なし', sources: [] }), update({ title: '古いAPI' })] });
+  assert.deepEqual([...view.container.querySelectorAll('details')].map(d => [d.open, d.querySelectorAll('a').length]), [[true, 1], [false, 4]]);
+  assert.equal(view.container.querySelector('a').href, 'https://example.com/0');
+});
+
+test('home shows the three latest updates and no names from the lists', async t => {
+  globalThis.fetch = async url => new URL(url).pathname === '/life/updates'
+    ? new Response(JSON.stringify({ items: [1, 2, 3, 4].map(n => update({ title: `機能${n}`, date: '2026-12-09' })) })) : new Response('', { status: 500 });
+  const view = mount(Portal);
+  t.after(view.unmount);
+  const opened = [];
+  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' }, onOpen: next => opened.push(next) });
+  await act(async () => {});
+  const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
+  assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
+  assert(view.text().includes('1件'));
+  assert(!view.text().includes('秘密の品'));
+  await act(async () => button.click());
+  assert.deepEqual(opened, ['updates']);
 });

@@ -1,8 +1,7 @@
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
+import type { Update } from './types';
 import { useApi } from './useApi';
-
-interface Update { date: string; area: string; title: string; summary: string; usage: string; note?: string }
 
 const dayLabel = new Intl.DateTimeFormat('ja-JP', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
 
@@ -48,6 +47,18 @@ export default function Updates({ user }: { user: User }) {
                       </>
                     )}
                   </dl>
+                  {item.sources && item.sources.length > 0 && (
+                    <details className="mt-2 text-sm" open={item.sources.length <= 3}>
+                      <summary className="py-1 font-bold text-accent">参照元（{item.sources.length}件）</summary>
+                      <ul className="space-y-1">
+                        {item.sources.map(source => (
+                          <li key={source.url}>
+                            <a href={source.url} target="_blank" rel="noreferrer" className="inline-block py-1 text-accent underline underline-offset-3 wrap-anywhere hover:text-ink">{source.title}</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </li>
               ))}
             </ul>
