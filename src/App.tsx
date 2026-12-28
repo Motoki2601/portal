@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithPopup, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
 import ReadingShelf from './ReadingShelf';
-
-type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf';
+import Shell from './components/Shell';
+import type { View } from './types';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -26,53 +26,39 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const openView = (next: Exclude<View, 'portal'>) => {
-    history.pushState({ view: next }, '');
-    setView(next);
+  const openView = (next: View) => {
+    if (next !== view) {
+      history.pushState({ view: next }, '');
+      setView(next);
+    }
+    window.scrollTo(0, 0);
   };
-
-  const goBack = () => history.back();
 
   if (user === undefined) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-white via-white to-slate-50">
-        <p className="text-slate-400">読み込み中...</p>
+      <div className="flex min-h-dvh items-center justify-center">
+        <p role="status" className="text-muted">読み込み中…</p>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 bg-gradient-to-b from-white via-white to-slate-50">
-        <h1 className="text-xl font-bold tracking-tight text-indigo-900">✦ マイポータル</h1>
-        <button
-          onClick={() => signInWithPopup(auth, googleProvider)}
-          className="bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white px-6 py-2.5 rounded-2xl text-sm font-semibold shadow-md shadow-indigo-200 transition-all"
-        >
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-8 px-6">
+        <h1 className="text-[1.75rem] font-bold">マイポータル</h1>
+        <button type="button" onClick={() => signInWithPopup(auth, googleProvider)} className="btn btn-solid px-8">
           Googleでログイン
         </button>
-      </div>
+      </main>
     );
   }
 
-  if (view === 'wishlist') {
-    return <WishlistPage key={user.uid} user={user} onBack={goBack} />;
-  }
-
-  if (view === 'recipes') {
-    return <RecipePage key={user.uid} user={user} onBack={goBack} />;
-  }
-
-  if (view === 'reading-shelf') {
-    return <ReadingShelf key={user.uid} user={user} onBack={goBack} />;
-  }
-
   return (
-    <Portal
-      user={user}
-      onOpenWishlist={() => openView('wishlist')}
-      onOpenRecipes={() => openView('recipes')}
-      onOpenBooks={() => openView('reading-shelf')}
-    />
+    <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
+      {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
+        : view === 'recipes' ? <RecipePage key={user.uid} user={user} />
+        : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
+        : <Portal key={user.uid} user={user} onOpen={openView} />}
+    </Shell>
   );
 }

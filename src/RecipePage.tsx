@@ -6,14 +6,18 @@ import { useCollection } from './hooks/useCollection';
 import CollectionPage from './components/CollectionPage';
 import RecipeCard from './components/RecipeCard';
 import RecipeModal from './components/RecipeModal';
-import RecipeFilterBar from './components/RecipeFilterBar';
+import FilterBar from './components/FilterBar';
+
+const SORT_OPTIONS: { value: RecipeSortKey; label: string }[] = [
+  { value: 'rank', label: '作りたい度順' },
+  { value: 'createdAt', label: '追加順' },
+];
 
 interface Props {
   user: User;
-  onBack: () => void;
 }
 
-export default function RecipePage({ user, onBack }: Props) {
+export default function RecipePage({ user }: Props) {
   const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<RecipeItem>(user.uid, subscribeRecipes, saveRecipes);
   const [editItem, setEditItem] = useState<RecipeItem | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -50,9 +54,7 @@ export default function RecipePage({ user, onBack }: Props) {
 
   return (
     <CollectionPage
-      title="✦ 作ってみたい料理"
-      onBack={onBack}
-      emptyIcon="🍳"
+      title="作ってみたい料理"
       itemCount={filtered.length}
       totalCount={items.length}
       onAdd={openAdd}
@@ -60,21 +62,23 @@ export default function RecipePage({ user, onBack }: Props) {
       ready={ready}
       loadError={loadError}
       filterBar={
-        <RecipeFilterBar
+        <FilterBar
           tags={tags}
           selectedTag={selectedTag}
+          sortOptions={SORT_OPTIONS}
           sortKey={sortKey}
-          showCooked={showCooked}
+          doneLabel="作った済みも表示"
+          showDone={showCooked}
           onTagChange={setSelectedTag}
           onSortChange={setSortKey}
-          onShowCookedChange={setShowCooked}
+          onShowDoneChange={setShowCooked}
         />
       }
       modal={showModal && (
         <RecipeModal key={editItem?.id ?? 'new'} item={editItem} onSave={handleSave} onClose={closeModal} />
       )}
     >
-      <div className="space-y-3">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => (
           <RecipeCard
             key={item.id}
