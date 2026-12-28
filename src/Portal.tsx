@@ -39,7 +39,7 @@ function TopNames({ items }: { items: { id: string; name: string; rank: number }
   return (
     <span className="mt-2 block w-full text-sm text-muted">
       {[...items].sort((a, b) => b.rank - a.rank).slice(0, 2).map(item => (
-        <span key={item.id} className="block truncate">{item.name}</span>
+        <span key={item.id} className="mt-1 line-clamp-2 leading-snug wrap-anywhere">{item.name}</span>
       ))}
     </span>
   );
@@ -82,10 +82,9 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
           <Tile title="読書棚" icon={<BookOpen size={20} className="max-sm:hidden" aria-hidden="true" />} className={`col-span-2 ${finished.length > 0 ? 'pb-0 sm:pb-0' : ''}`}
             count={books.length > 0 ? `読了 ${finished.length}冊` : undefined} onOpen={() => onOpen('reading-shelf')}>
             {finished.length > 0 && (
-              <span aria-hidden="true" className="mt-3 flex h-36 w-full items-end gap-1 overflow-hidden">
-                {finished.slice(0, 16).map((book, index) => (
-                  <span key={index} style={spine(book.title)}
-                    className="w-8 shrink-0 overflow-hidden rounded-t-xs pt-3 text-xs leading-8 text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]">
+              <span className="mt-3 flex w-full flex-col items-center gap-0.5">
+                {finished.slice(0, 6).map((book, index) => (
+                  <span key={index} style={spine(book.title)} className="rounded-xs px-3 py-2 text-sm leading-snug wrap-anywhere">
                     {book.title}
                   </span>
                 ))}

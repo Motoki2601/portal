@@ -10,9 +10,9 @@ const cloths = [
   { background: '#cccccc', color: '#1a1a1a' },
 ];
 
-/** 書影がないので、書名から決まる濃淡と高さで背表紙を作る。同じ本はいつも同じ見た目になる。 */
+/** 書影がないので、書名から決まる濃淡と幅で、寝かせて積んだ本の背表紙を作る。同じ本はいつも同じ見た目になる。 */
 export function spine(title: string) {
   let hash = 7;
   for (const char of title) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-  return { ...cloths[hash % cloths.length], height: `${78 + (hash >>> 4) % 23}%` };
+  return { ...cloths[hash % cloths.length], width: `${88 + (hash >>> 4) % 13}%` };
 }
