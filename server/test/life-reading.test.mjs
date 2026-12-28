@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createApi } from '../http.mjs';
 import { createLifeReadingReader, createLifeSuppliesReader } from '../life-reading.mjs';
 
@@ -49,4 +52,134 @@ test('supplies returns only due items with names and dates', async () => {
     { name: 'past', date: '2026-12-20', daysLeft: -9, confidence: 'medium' },
     { name: 'soon', date: '2027-01-03', daysLeft: 5, confidence: 'medium' },
   ] });
+});
+
+const minutes = count => count * 60000;
+
+// A fake git: counts clones, holds them while `gate` is pending and fails while `broken` is set.
+function fakeGit(files) {
+  const git = { clones: 0, broken: false, gate: null, files };
+  git.run = async (command, args) => {
+    if (!args.includes('show')) {
+      git.clones++;
+      await git.gate;
+      if (git.broken) throw Error('clone failed');
+      return { stdout: '' };
+    }
+    return { stdout: git.files[args.at(-1).slice(5)] };
+  };
+  return git;
+}
+
+const suppliesFiles = (estimate, name = 'soap') => ({
+  'inventory/derived/estimates.json': JSON.stringify({ as_of: '2026-12-28', items: [{ item_id: 'a', estimated_reorder_date: '2026-12-31', confidence: 'high', tracking_enabled: true, snooze_until: null, ...estimate }] }),
+  'inventory/master/items.json': JSON.stringify([{ item_id: 'a', name }]),
+  'inventory/state/sync_state.json': '{}',
+});
+
+test('a successful read is reused for five minutes and then read again', async () => {
+  let time = Date.parse('2026-12-28T03:00:00Z');
+  const git = fakeGit({ 'notes/reading_log.md': 'first' });
+  const read = createLifeReadingReader('fixture', git.run, () => new Date(time));
+  assert.equal(await read(), 'first');
+  git.files = { 'notes/reading_log.md': 'second' };
+  time += minutes(5) - 1;
+  assert.equal(await read(), 'first');
+  assert.equal(git.clones, 1);
+  time += 1;
+  assert.equal(await read(), 'second');
+  assert.equal(git.clones, 2);
+});
+
+test('simultaneous requests share one clone and leave no key or clone behind', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'life-test-'));
+  const previous = process.env.TMPDIR;
+  process.env.TMPDIR = directory;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = previous;
+    await rm(directory, { recursive: true });
+  });
+  const git = fakeGit({ 'notes/reading_log.md': 'sample' });
+  let open; git.gate = new Promise(resolve => { open = resolve; });
+  const read = createLifeReadingReader('fixture', git.run);
+  const reads = [read(), read(), read()];
+  while (git.clones === 0) await new Promise(resolve => setTimeout(resolve, 1));
+  assert.equal((await readdir(directory)).length, 1);
+  open();
+  assert.deepEqual(await Promise.all(reads), ['sample', 'sample', 'sample']);
+  assert.equal(git.clones, 1);
+  assert.deepEqual(await readdir(directory), []);
+
+  const broken = fakeGit({}); broken.broken = true;
+  await assert.rejects(createLifeReadingReader('fixture', broken.run)());
+  assert.deepEqual(await readdir(directory), []);
+});
+
+test('a failure reaches every waiting request, is not kept, and never serves an expired result', async () => {
+  let time = Date.parse('2026-12-28T03:00:00Z');
+  const git = fakeGit({ 'notes/reading_log.md': 'sample' });
+  const read = createLifeReadingReader('fixture', git.run, () => new Date(time));
+  git.broken = true;
+  const results = await Promise.allSettled([read(), read()]);
+  assert.deepEqual(results.map(result => result.status), ['rejected', 'rejected']);
+  assert.equal(git.clones, 1);
+  git.broken = false;
+  assert.equal(await read(), 'sample');
+  assert.equal(git.clones, 2);
+  time += minutes(5);
+  git.broken = true;
+  await assert.rejects(read());
+  git.broken = false;
+  assert.equal(await read(), 'sample');
+  assert.equal(git.clones, 4);
+});
+
+test('unusable supplies files are a failure, not a result to keep', async () => {
+  for (const broken of ['{', '{}']) {
+    const git = fakeGit({ ...suppliesFiles(), 'inventory/derived/estimates.json': broken });
+    const read = createLifeSuppliesReader('fixture', git.run, () => new Date('2026-12-28T03:00:00Z'));
+    await assert.rejects(read());
+    git.files = suppliesFiles();
+    assert.equal((await read()).items.length, 1);
+  }
+});
+
+test('reading and supplies never share a result', async () => {
+  const git = fakeGit({ ...suppliesFiles(), 'notes/reading_log.md': 'sample' });
+  const reading = createLifeReadingReader('fixture', git.run), supplies = createLifeSuppliesReader('fixture', git.run);
+  assert.equal(await reading(), 'sample');
+  assert.equal((await supplies()).estimatedOn, '2026-12-28');
+  assert.equal(await reading(), 'sample');
+  assert.equal(git.clones, 2);
+});
+
+test('days left and snoozing follow midnight in Japan even when the files are reused', async () => {
+  let time = Date.parse('2026-12-28T14:59:00Z'); // 23:59 in Japan
+  const now = () => new Date(time);
+  const due = fakeGit(suppliesFiles()), snoozed = fakeGit(suppliesFiles({ snooze_until: '2026-12-29' }));
+  const readDue = createLifeSuppliesReader('fixture', due.run, now), readSnoozed = createLifeSuppliesReader('fixture', snoozed.run, now);
+  assert.equal((await readDue()).items[0].daysLeft, 3);
+  assert.deepEqual((await readSnoozed()).items, []);
+  time += minutes(1);
+  assert.equal((await readDue()).items[0].daysLeft, 2);
+  assert.equal((await readSnoozed()).items[0].daysLeft, 2);
+  assert.deepEqual([due.clones, snoozed.clones], [1, 1]);
+});
+
+test('every request is authorized even when the result is reused', async t => {
+  const git = fakeGit({ 'notes/reading_log.md': 'sample' });
+  let verified = 0, revoked = false;
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'],
+    verifyToken: async token => { verified++; if (revoked) throw Object.assign(Error(), { code: 'auth/id-token-revoked' }); return { uid: token }; },
+    readLifeReading: createLifeReadingReader('fixture', git.run) });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const get = token => fetch(`http://127.0.0.1:${server.address().port}/life/reading`, { headers: { Authorization: `Bearer ${token}` } });
+  assert.deepEqual(await (await get('owner')).json(), { content: 'sample' });
+  assert.deepEqual(await (await get('owner')).json(), { content: 'sample' });
+  assert.equal((await get('other')).status, 403);
+  revoked = true;
+  assert.equal((await get('owner')).status, 401);
+  assert.equal(verified, 4);
+  assert.equal(git.clones, 1);
 });

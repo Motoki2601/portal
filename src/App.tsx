@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithPopup, type User } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
 import WishlistPage from './WishlistPage';
@@ -54,11 +54,11 @@ export default function App() {
   }
 
   return (
-    <Shell view={view} onNavigate={openView}>
-      {view === 'wishlist' ? <WishlistPage user={user} />
-        : view === 'recipes' ? <RecipePage user={user} />
+    <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
+      {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
+        : view === 'recipes' ? <RecipePage key={user.uid} user={user} />
         : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
-        : <Portal user={user} onOpen={openView} />}
+        : <Portal key={user.uid} user={user} onOpen={openView} />}
     </Shell>
   );
 }

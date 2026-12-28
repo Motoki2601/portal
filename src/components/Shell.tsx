@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import { signOut } from 'firebase/auth';
 import { BookOpen, ChefHat, House, LogOut, ShoppingBag } from 'lucide-react';
-import { auth } from '../firebase';
 import type { View } from '../types';
 
 const places = [
@@ -14,15 +12,16 @@ const places = [
 interface Props {
   view: View;
   onNavigate: (view: View) => void;
+  onSignOut: () => void;
   children: ReactNode;
 }
 
-export default function Shell({ view, onNavigate, children }: Props) {
+export default function Shell({ view, onNavigate, onSignOut, children }: Props) {
   return (
     <div data-tone={places.find(place => place.view === view)?.tone} className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <p className="font-bold tracking-tight sm:max-md:invisible"><span aria-hidden="true">✦ </span>マイポータル</p>
-        <button type="button" onClick={() => signOut(auth)} className="icon-btn -mr-2" aria-label="ログアウト" title="ログアウト">
+        <button type="button" onClick={onSignOut} className="icon-btn -mr-2" aria-label="ログアウト" title="ログアウト">
           <LogOut size={18} />
         </button>
       </header>
