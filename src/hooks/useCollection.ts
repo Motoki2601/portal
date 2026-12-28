@@ -22,7 +22,7 @@ export function useCollection<T extends BaseItem>(
     }, () => {
       if (!active) return;
       session.current = { uid, ready: false, error: true };
-      setSnapshot(previous => ({ ...previous, uid, ready: false, error: true }));
+      setSnapshot(previous => ({ uid, items: previous.uid === uid ? previous.items : [], ready: false, error: true }));
     });
     return () => { active = false; session.current.ready = false; unsubscribe(); };
   }, [uid, subscribe]);

@@ -4,8 +4,10 @@ import type { User } from 'firebase/auth';
 const API = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app';
 
 export function useApi<T>(user: User, path: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [failed, setFailed] = useState(false);
+  // A result belongs to the UID and path it was requested for. Comparing them while
+  // rendering keeps another user's result off the screen from the first render on.
+  const key = JSON.stringify([user.uid, path]);
+  const [result, setResult] = useState({ key, data: null as T | null, failed: false });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -18,14 +20,14 @@ export function useApi<T>(user: User, path: string) {
         });
         if (!response.ok) throw Error();
         const next = await response.json() as T;
-        if (!controller.signal.aborted) setData(next);
+        if (!controller.signal.aborted) setResult({ key, data: next, failed: false });
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) setResult(previous => ({ key, data: previous.key === key ? previous.data : null, failed: true }));
       }
     }
     void load();
     return () => controller.abort();
-  }, [user, path]);
+  }, [user, path, key]);
 
-  return { data, failed };
+  return result.key === key ? { data: result.data, failed: result.failed } : { data: null, failed: false };
 }

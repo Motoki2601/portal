@@ -56,11 +56,11 @@ export default function App() {
   }
 
   if (view === 'wishlist') {
-    return <WishlistPage user={user} onBack={goBack} />;
+    return <WishlistPage key={user.uid} user={user} onBack={goBack} />;
   }
 
   if (view === 'recipes') {
-    return <RecipePage user={user} onBack={goBack} />;
+    return <RecipePage key={user.uid} user={user} onBack={goBack} />;
   }
 
   if (view === 'reading-shelf') {
