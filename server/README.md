@@ -139,8 +139,11 @@ gcloud iam service-accounts add-iam-policy-binding $DEPLOYER --project $PROJECT 
 for ROLE in roles/run.sourceDeveloper roles/serviceusage.serviceUsageConsumer; do
   gcloud projects add-iam-policy-binding $PROJECT --role $ROLE --member "serviceAccount:$DEPLOYER" --condition None
 done
-gcloud iam service-accounts add-iam-policy-binding $RUNTIME --project $PROJECT \
-  --role roles/iam.serviceAccountUser --member "serviceAccount:$DEPLOYER"
+# 実行用と、Cloud Buildのビルド用の2つを使えるようにする。
+for ACCOUNT in $RUNTIME portal-commerce-build@$PROJECT.iam.gserviceaccount.com; do
+  gcloud iam service-accounts add-iam-policy-binding $ACCOUNT --project $PROJECT \
+    --role roles/iam.serviceAccountUser --member "serviceAccount:$DEPLOYER"
+done
 echo "完了: 実行用アカウントは $RUNTIME"
 )
 ```
