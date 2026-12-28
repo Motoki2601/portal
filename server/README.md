@@ -158,3 +158,7 @@ save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存s
 ## Life reading
 
 `GET /life/reading` requires Firebase authentication and an allowed user. It reads only `notes/reading_log.md` from the Life repository main branch. `GET /life/supplies` uses the same key and authentication, reads three fixed files under `inventory/`, and returns only the names and predicted dates of items due within 14 days. Configure `LIFE_GITHUB_DEPLOY_KEY` with a read-only deploy key through Secret Manager; never include it in client assets, Git, or logs.
+
+## Calendar
+
+`GET /calendar/events` returns today and the following six days (Asia/Tokyo) of one calendar, using the same authentication. No key is stored: enable the Google Calendar API, share the calendar with the Cloud Run runtime service account with "See all event details", and set `CALENDAR_ID`. Only titles and times are returned. Do not commit the calendar ID.

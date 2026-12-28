@@ -1,6 +1,7 @@
 import { LogOut, ShoppingBag, BookOpen, ChefHat, NotebookPen } from 'lucide-react';
 import { signOut, type User } from 'firebase/auth';
 import Supplies from './Supplies';
+import Schedule from './Schedule';
 import { auth } from './firebase';
 
 interface Props {
@@ -27,6 +28,8 @@ export default function Portal({ user, onOpenWishlist, onOpenRecipes, onOpenBook
       </header>
 
       <main className="max-w-2xl mx-auto px-4 pt-6 pb-10 space-y-3">
+        <Schedule user={user} />
+
         <button
           onClick={onOpenWishlist}
           className="w-full flex items-center gap-4 bg-white/90 hover:bg-indigo-50 active:scale-[0.99] rounded-2xl px-5 py-4 shadow-sm border border-indigo-100/60 transition-all text-left"

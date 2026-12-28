@@ -1,3 +1,4 @@
+import { createCalendarReader } from './calendar.mjs';
 import { createLifeReadingReader, createLifeSuppliesReader } from './life-reading.mjs';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -25,7 +26,7 @@ Object.assign(repository, createReplenishmentOperations(getFirestore(app)));
 Object.assign(repository, createConversationRepository(getFirestore(app)));
 const application = createApplication(repository);
 Object.assign(application, createConversationApplication(application, repository));
-const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(process.env.LIFE_GITHUB_DEPLOY_KEY), readLifeSupplies: createLifeSuppliesReader(process.env.LIFE_GITHUB_DEPLOY_KEY), log: entry => console.error(JSON.stringify(entry)) });
+const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(process.env.LIFE_GITHUB_DEPLOY_KEY), readLifeSupplies: createLifeSuppliesReader(process.env.LIFE_GITHUB_DEPLOY_KEY), readCalendar: createCalendarReader(process.env.CALENDAR_ID), log: entry => console.error(JSON.stringify(entry)) });
 api.requestTimeout = 30000;
 api.headersTimeout = 15000;
 api.listen(Number(process.env.PORT ?? 8080), '0.0.0.0');

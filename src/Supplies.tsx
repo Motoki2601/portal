@@ -1,34 +1,11 @@
-import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
+import { useApi } from './useApi';
 
 interface Supply { name: string; date: string; daysLeft: number; confidence: 'medium' | 'high' }
 interface Result { estimatedOn: string; items: Supply[] }
 
-const URL = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app/life/supplies';
-
 export default function Supplies({ user }: { user: User }) {
-  const [result, setResult] = useState<Result | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const token = await user.getIdToken();
-        const response = await fetch(URL, {
-          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: 'omit', redirect: 'error',
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
-        });
-        if (!response.ok) throw Error();
-        const next = await response.json() as Result;
-        if (!controller.signal.aborted) setResult(next);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [user]);
+  const { data: result, failed } = useApi<Result>(user, '/life/supplies');
 
   return (
     <section aria-labelledby="supplies" className="rounded-2xl border border-indigo-100/60 bg-white/90 px-5 py-4 shadow-sm">
