@@ -8,7 +8,7 @@ export default function Supplies({ user }: { user: User }) {
   const { data: result, failed } = useApi<Result>(user, '/life/supplies');
 
   return (
-    <section aria-labelledby="supplies" className="panel col-span-2 p-5 sm:px-6">
+    <section aria-labelledby="supplies" className="panel p-5 sm:px-6">
       <h2 id="supplies" className="font-bold">補充が近い消耗品</h2>
       {!result ? (
         <p role={failed ? 'alert' : 'status'} className="mt-2 text-sm text-muted">

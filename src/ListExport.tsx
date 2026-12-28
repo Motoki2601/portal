@@ -1,14 +1,14 @@
 import { useState } from 'react';
+import type { User } from 'firebase/auth';
+import { useCollection } from './hooks/useCollection';
+import { saveItems, saveRecipes, subscribeItems, subscribeRecipes } from './storage';
 import type { RecipeItem, WishItem } from './types';
-
-interface Props {
-  wishlist: { items: WishItem[]; ready: boolean };
-  recipes: { items: RecipeItem[]; ready: boolean };
-}
 
 // 一時的な書き出し。Lifeへの移行が済んだら、このファイルごと外す。
 // 移行前後を照合できるよう、保存されている項目を加工せずに出す。
-export default function ListExport({ wishlist, recipes }: Props) {
+export default function ListExport({ user }: { user: User }) {
+  const wishlist = useCollection<WishItem>(user.uid, subscribeItems, saveItems);
+  const recipes = useCollection<RecipeItem>(user.uid, subscribeRecipes, saveRecipes);
   const [message, setMessage] = useState('');
   const ready = wishlist.ready && recipes.ready;
   const content = () => JSON.stringify({ exportedAt: new Date().toISOString(), wishlist: wishlist.items, recipes: recipes.items }, null, 2) + '\n';

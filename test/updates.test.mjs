@@ -2,10 +2,7 @@ import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, deferred, mount, startVite } from './render.mjs';
 
-const list = `(uid, change) => { change({ items: [{ id: 'a', name: '秘密の品', rank: 1 }], ready: true }); return () => {}; }`;
-const vite = await startVite({
-  './storage': `export const subscribeItems = ${list}, subscribeRecipes = ${list}; export const saveItems = async () => {}, saveRecipes = async () => {};`,
-});
+const vite = await startVite({ './ListExport': 'export default () => null;' }); // 移行用の一時的な欄
 after(() => vite.close());
 const { default: Updates } = await vite.load('/src/Updates.tsx');
 const { default: Portal } = await vite.load('/src/Portal.tsx');
@@ -52,7 +49,7 @@ test('sources are linked, a long list starts closed, and an older API without th
   assert.equal(view.container.querySelector('a').href, 'https://example.com/0');
 });
 
-test('home shows the three latest updates and no names from the lists', async t => {
+test('home shows the three latest updates and repeats no destination of the menu', async t => {
   globalThis.fetch = async url => new URL(url).pathname === '/life/updates'
     ? new Response(JSON.stringify({ items: [1, 2, 3, 4].map(n => update({ title: `機能${n}`, date: '2026-12-09' })) })) : new Response('', { status: 500 });
   const view = mount(Portal);
@@ -62,8 +59,7 @@ test('home shows the three latest updates and no names from the lists', async t 
   await act(async () => {});
   const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
   assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
-  assert(view.text().includes('1件'));
-  assert(!view.text().includes('秘密の品'));
+  assert.equal(view.container.querySelectorAll('button').length, 1);
   await act(async () => button.click());
   assert.deepEqual(opened, ['updates']);
 });
