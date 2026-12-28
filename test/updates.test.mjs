@@ -2,7 +2,7 @@ import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, deferred, mount, startVite } from './render.mjs';
 
-const vite = await startVite();
+const vite = await startVite({ './ListExport': 'export default () => null;' }); // 移行用の一時的な欄
 after(() => vite.close());
 const { default: Updates } = await vite.load('/src/Updates.tsx');
 const { default: Portal } = await vite.load('/src/Portal.tsx');

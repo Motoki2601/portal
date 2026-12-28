@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { ChevronRight, Sparkles } from 'lucide-react';
+import ListExport from './ListExport';
 import Schedule from './Schedule';
 import Supplies from './Supplies';
 import type { Update, View } from './types';
@@ -33,6 +34,7 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
           </button>
         </div>
       </div>
+      <ListExport user={user} />
     </>
   );
 }
