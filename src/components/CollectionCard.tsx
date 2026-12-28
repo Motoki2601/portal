@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ExternalLink } from 'lucide-react';
 import Rank from './Rank';
 
 interface Props {
@@ -13,13 +13,10 @@ interface Props {
   notes: { label: string; text: string }[];
   done: boolean;
   doneLabel: string;
-  onToggleDone: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
 }
 
 export default function CollectionCard({
-  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel, onToggleDone, onEdit, onDelete,
+  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
   const filled = notes.filter(note => note.text);
@@ -48,19 +45,9 @@ export default function CollectionCard({
         </dl>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1">
-        <button
-          type="button"
-          onClick={onToggleDone}
-          aria-pressed={done}
-          className={`flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm ${done ? 'border-accent bg-accent text-white' : 'border-edge bg-white hover:bg-subtle'}`}
-        >
-          <span className={`flex size-5 items-center justify-center rounded-xs border-2 ${done ? 'border-current' : 'border-edge'}`}>
-            {done && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-          </span>
-          {doneLabel}
-        </button>
-        <div className="-mr-2 flex items-center">
+      {(done || filled.length > 0 || url) && <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1">
+        {done && <p className="flex items-center gap-1.5 text-sm text-muted"><Check size={16} aria-hidden="true" />{doneLabel}</p>}
+        <div className="-mr-2 ml-auto flex items-center">
           {filled.length > 0 && (
             <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
               className="flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm text-muted hover:bg-subtle hover:text-ink">
@@ -72,10 +59,8 @@ export default function CollectionCard({
               <ExternalLink size={18} />
             </a>
           )}
-          <button type="button" onClick={onEdit} className="icon-btn" aria-label={`${name}を編集`} title="編集"><Pencil size={18} /></button>
-          <button type="button" onClick={onDelete} className="icon-btn" aria-label={`${name}を削除`} title="削除"><Trash2 size={18} /></button>
         </div>
-      </div>
+      </div>}
     </article>
   );
 }

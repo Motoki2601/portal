@@ -1,11 +1,9 @@
 import { useState, useMemo } from 'react';
 import type { User } from 'firebase/auth';
-import { subscribeRecipes, saveRecipes } from './storage';
 import type { RecipeItem, RecipeSortKey } from './types';
-import { useCollection } from './hooks/useCollection';
+import { useApi } from './useApi';
 import CollectionPage from './components/CollectionPage';
 import RecipeCard from './components/RecipeCard';
-import RecipeModal from './components/RecipeModal';
 import FilterBar from './components/FilterBar';
 
 const SORT_OPTIONS: { value: RecipeSortKey; label: string }[] = [
@@ -18,9 +16,8 @@ interface Props {
 }
 
 export default function RecipePage({ user }: Props) {
-  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<RecipeItem>(user.uid, subscribeRecipes, saveRecipes);
-  const [editItem, setEditItem] = useState<RecipeItem | null>(null);
-  const [showModal, setShowModal] = useState(false);
+  const { data, failed } = useApi<{ items: RecipeItem[] }>(user, '/life/recipes');
+  const items = useMemo(() => data?.items ?? [], [data]);
   const [selectedTag, setSelectedTag] = useState('');
   const [sortKey, setSortKey] = useState<RecipeSortKey>('rank');
   const [showCooked, setShowCooked] = useState(false);
@@ -37,30 +34,13 @@ export default function RecipePage({ user }: Props) {
     });
   }, [items, selectedTag, sortKey, showCooked]);
 
-  const openAdd = () => { setEditItem(null); setShowModal(true); };
-  const openEdit = (item: RecipeItem) => { setEditItem(item); setShowModal(true); };
-  const closeModal = () => { setShowModal(false); setEditItem(null); };
-
-  const handleSave = async (data: Omit<RecipeItem, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const saved = await upsert(data, editItem);
-    if (saved) closeModal();
-    return saved;
-  };
-
-  const handleToggleCooked = (id: string) => {
-    const item = items.find(i => i.id === id);
-    if (item) update(id, { cooked: !item.cooked });
-  };
-
   return (
     <CollectionPage
       title="作ってみたい料理"
       itemCount={filtered.length}
       totalCount={items.length}
-      onAdd={openAdd}
-      saveError={saveError}
-      ready={ready}
-      loadError={loadError}
+      ready={data !== null}
+      failed={failed}
       filterBar={
         <FilterBar
           tags={tags}
@@ -74,20 +54,9 @@ export default function RecipePage({ user }: Props) {
           onShowDoneChange={setShowCooked}
         />
       }
-      modal={showModal && (
-        <RecipeModal key={editItem?.id ?? 'new'} item={editItem} onSave={handleSave} onClose={closeModal} />
-      )}
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
-        {filtered.map(item => (
-          <RecipeCard
-            key={item.id}
-            item={item}
-            onEdit={openEdit}
-            onDelete={remove}
-            onToggleCooked={handleToggleCooked}
-          />
-        ))}
+        {filtered.map(item => <RecipeCard key={item.id} item={item} />)}
       </div>
     </CollectionPage>
   );

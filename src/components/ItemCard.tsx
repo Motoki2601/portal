@@ -1,14 +1,7 @@
 import type { WishItem } from '../types';
 import CollectionCard from './CollectionCard';
 
-interface Props {
-  item: WishItem;
-  onEdit: (item: WishItem) => void;
-  onDelete: (id: string) => void;
-  onTogglePurchased: (id: string) => void;
-}
-
-export default function ItemCard({ item, onEdit, onDelete, onTogglePurchased }: Props) {
+export default function ItemCard({ item }: { item: WishItem }) {
   return (
     <CollectionCard
       name={item.name}
@@ -21,9 +14,6 @@ export default function ItemCard({ item, onEdit, onDelete, onTogglePurchased }: 
       notes={[{ label: 'メモ', text: item.memo }]}
       done={item.purchased}
       doneLabel="購入済み"
-      onToggleDone={() => onTogglePurchased(item.id)}
-      onEdit={() => onEdit(item)}
-      onDelete={() => onDelete(item.id)}
     />
   );
 }

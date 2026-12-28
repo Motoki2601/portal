@@ -147,18 +147,18 @@ test('list: an error for the same UID keeps its own items but blocks saving', as
   await act(async () => assert.equal(await view.last().upsert({ name: 'new' }, null), false));
 });
 
-test('app: an item of A open in the editor closes when the account switches to B', async t => {
-  holdRequests();
-  const view = mount(App);
-  t.after(view.unmount);
-  await view.render({});
-  await act(async () => bus.auth(user('A')));
-  const click = node => act(async () => node.click());
-  await click([...view.container.querySelectorAll('button')].find(b => b.textContent.includes('欲しいもの')));
-  await act(async () => bus.lists.at(-1).change({ items: [item('a', 'gift of A')], ready: true }));
-  await click(view.container.querySelector('.lucide-pencil').closest('button'));
-  assert([...document.querySelectorAll('input')].some(input => input.value === 'gift of A'));
-  await act(async () => bus.auth(user('B')));
-  assert(![...document.querySelectorAll('input')].some(input => input.value === 'gift of A'));
-  assert(!view.text().includes('gift of A'));
+test('app: the lists of A disappear when the account switches to B', async t => {
+  for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['料理', '/life/recipes']]) {
+    const requests = holdRequests();
+    const view = mount(App);
+    t.after(view.unmount);
+    await view.render({});
+    await act(async () => bus.auth(user('A')));
+    await act(async () => [...view.container.querySelectorAll('nav button')].find(b => b.textContent === menu).click());
+    await requests.find(request => request.path === path).succeed({ items: [{ ...item('a', 'gift of A'), ingredients: '', cooked: false }] });
+    assert(view.text().includes('gift of A'));
+    await act(async () => bus.auth(user('B')));
+    assert(!view.text().includes('gift of A'));
+    assert.equal(requests.filter(request => request.path === path).at(-1).uid, 'B');
+  }
 });
