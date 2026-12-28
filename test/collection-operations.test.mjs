@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCollectionOperation } from '../src/collectionOperations.ts';
+import { applyCollectionOperation, canMutateCollection } from '../src/collectionOperations.ts';
 
 const item = (id, name = id, updatedAt = 'v1') => ({ id, name, purchased: false, createdAt: 'created', updatedAt });
+test('initial, cached, failed and other-user snapshots cannot authorize writes', () => {
+  for (const session of [
+    { uid: 'owner', ready: false, error: false },
+    { uid: 'owner', ready: true, error: true },
+    { uid: 'other', ready: true, error: false },
+  ]) assert.equal(canMutateCollection(session, 'owner'), false);
+  assert.equal(canMutateCollection({ uid: 'owner', ready: true, error: false }, 'owner'), true);
+});
 test('separate additions applied to latest data preserve both devices changes', () => {
   const first = applyCollectionOperation([item('a')], { kind: 'add', item: item('b') });
   const retried = applyCollectionOperation(first, { kind: 'add', item: item('c') });

@@ -22,3 +22,12 @@ export function applyCollectionOperation<T extends BaseItem>(items: T[], operati
     updatedAt: operation.updatedAt,
   } as T);
 }
+
+export interface CollectionSnapshot<T> {
+  items: T[];
+  ready: boolean;
+}
+
+export function canMutateCollection(session: { uid: string; ready: boolean; error: boolean }, uid: string): boolean {
+  return session.uid === uid && session.ready && !session.error;
+}

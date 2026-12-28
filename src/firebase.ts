@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCGFqbetUsuO0EbQZt9xDvZUFW3Yv27774',
@@ -14,15 +14,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-/** One-time source for MigrationPage; null when a list was never saved. */
-export async function readLegacyLists() {
-  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
-  const read = async (collection: string): Promise<unknown[] | null> =>
-    (await getDocFromServer(doc(db, 'users', user.uid, collection, 'data'))).data()?.items ?? null;
-  const [wishlist, recipes, books] = await Promise.all([read('wishlist'), read('recipes'), read('books')]);
-  await signOut(auth);
-  return { wishlist, recipes, books };
-}
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+export const googleProvider = new GoogleAuthProvider();
