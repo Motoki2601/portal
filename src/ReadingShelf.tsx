@@ -90,7 +90,7 @@ export default function ReadingShelf({ onBack, user }: { onBack: () => void; use
         <div className="mx-auto flex max-w-5xl items-center px-5 py-3 sm:px-9">
           <button type="button" onClick={onBack} className="flex items-center gap-2 rounded px-1 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">
             <ArrowLeft size={16} aria-hidden="true" />
-            読んだ本に戻る
+            ポータルに戻る
           </button>
         </div>
       </header>

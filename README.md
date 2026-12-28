@@ -4,7 +4,7 @@
 
 - 欲しいものリスト
 - 作ってみたい料理
-- 読んだ本（Google Books検索でタイトル/著者を補完）
+- 読書棚（非公開の life の読書記録を表示。追加は会話で行う）
 - つぶやきメモ（近日公開）
 
 各データはFirebase Authでログインしたユーザーごとに、Firestoreへリアルタイム同期される。
@@ -27,8 +27,6 @@ npm run dev
 ```bash
 npm run build
 ```
-
-読んだ本のGoogle Books検索でAPIキーを使う場合は `VITE_GOOGLE_BOOKS_API_KEY` を環境変数で渡す（未設定でもキーなしでAPIは動くが、リクエスト数が多いとレート制限にかかりやすい）。
 
 ## デプロイ
 

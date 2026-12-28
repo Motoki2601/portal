@@ -61,8 +61,8 @@ export default function Portal({ user, onOpenWishlist, onOpenRecipes, onOpenBook
             <BookOpen size={20} />
           </span>
           <span>
-            <p className="font-semibold text-slate-700">読んだ本</p>
-            <p className="text-xs text-slate-400 mt-0.5">読書記録をつける</p>
+            <p className="font-semibold text-slate-700">読書棚</p>
+            <p className="text-xs text-slate-400 mt-0.5">Lifeの読書記録を見る</p>
           </span>
         </button>
 
