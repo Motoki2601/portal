@@ -157,7 +157,7 @@ save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存s
 
 ## Life reading
 
-`GET /life/reading` requires Firebase authentication and an allowed user. It reads only `notes/reading_log.md` from the Life repository main branch. `GET /life/supplies` uses the same key and authentication, reads three fixed files under `inventory/`, and returns only the names and predicted dates of items due within 14 days. Configure `LIFE_GITHUB_DEPLOY_KEY` with a read-only deploy key through Secret Manager; never include it in client assets, Git, or logs.
+`GET /life/reading` requires Firebase authentication and an allowed user. It reads only `notes/reading_log.md` from the Life repository main branch. `GET /life/supplies` uses the same key and authentication, reads three fixed files under `inventory/`, and returns only the names and predicted dates of items due within 14 days. `GET /life/updates` reads only `docs/updates.json`, the list of features added to Life and Portal. Configure `LIFE_GITHUB_DEPLOY_KEY` with a read-only deploy key through Secret Manager; never include it in client assets, Git, or logs.
 
 Each instance keeps the last successful read of each route in memory for five minutes, and simultaneous requests share one clone. An update to Life can therefore take up to five minutes to appear. Authentication, days left and snoozing are still evaluated on every request, and failures are not kept.
 

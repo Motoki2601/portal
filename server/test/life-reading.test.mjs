@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeReadingReader, createLifeSuppliesReader } from '../life-reading.mjs';
+import { createLifeReadingReader, createLifeSuppliesReader, createLifeUpdatesReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -182,4 +182,40 @@ test('every request is authorized even when the result is reused', async t => {
   assert.equal((await get('owner')).status, 401);
   assert.equal(verified, 4);
   assert.equal(git.clones, 1);
+});
+
+const update = extra => ({ date: '2026-12-29', area: 'Life', title: 'a', summary: 'b', usage: 'c', ...extra });
+
+test('updates returns known fields only, newest first, keeping the order within a day', async () => {
+  assert.equal(createLifeUpdatesReader(''), null);
+  const git = fakeGit({ 'docs/updates.json': JSON.stringify([
+    update({ title: 'old', date: '2026-11-29' }), update({ title: 'first', secret: 'x' }), update({ title: 'second', note: 'd' }),
+  ]) });
+  assert.deepEqual(await createLifeUpdatesReader('fixture', git.run)(), { items: [
+    update({ title: 'first' }), update({ title: 'second', note: 'd' }), update({ title: 'old', date: '2026-11-29' }),
+  ] });
+});
+
+test('an unusable updates file is a failure, not a result to keep', async () => {
+  const git = fakeGit({});
+  const read = createLifeUpdatesReader('fixture', git.run);
+  for (const broken of ['{', '{}', '[null]', JSON.stringify([update({ usage: '' })]), JSON.stringify([update({ date: '12/29' })]), JSON.stringify([update({ note: 1 })])]) {
+    git.files = { 'docs/updates.json': broken };
+    await assert.rejects(read());
+  }
+  git.files = { 'docs/updates.json': '[]' };
+  assert.deepEqual(await read(), { items: [] });
+});
+
+test('updates requires an authorized user and never accepts a path', async t => {
+  let calls = 0;
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), readLifeUpdates: async () => { calls++; return { items: [] }; } });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const get = (suffix, token) => fetch(`http://127.0.0.1:${server.address().port}/life/updates${suffix}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  assert.equal((await get('', null)).status, 401);
+  assert.equal((await get('', 'other')).status, 403);
+  assert.equal((await get('?path=other', 'owner')).status, 400);
+  assert.equal(calls, 0);
+  assert.deepEqual(await (await get('', 'owner')).json(), { items: [] });
 });

@@ -5,8 +5,9 @@ import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
 import ReadingShelf from './ReadingShelf';
+import Updates from './Updates';
 
-type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf';
+type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf' | 'updates';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -67,12 +68,17 @@ export default function App() {
     return <ReadingShelf key={user.uid} user={user} onBack={goBack} />;
   }
 
+  if (view === 'updates') {
+    return <Updates key={user.uid} user={user} onBack={goBack} />;
+  }
+
   return (
     <Portal
       user={user}
       onOpenWishlist={() => openView('wishlist')}
       onOpenRecipes={() => openView('recipes')}
       onOpenBooks={() => openView('reading-shelf')}
+      onOpenUpdates={() => openView('updates')}
     />
   );
 }

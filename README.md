@@ -5,6 +5,7 @@
 - 欲しいものリスト
 - 作ってみたい料理
 - 読書棚（非公開の life の読書記録を表示。追加は会話で行う）
+- アップデート状況（非公開の life の `docs/updates.json` を表示。追加は life の `docs/WORKFLOW.md` に従う）
 - 今週の予定（Googleカレンダーを読み取り専用で表示）
 
 各データはFirebase Authでログインしたユーザーごとに、Firestoreへリアルタイム同期される。

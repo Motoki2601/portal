@@ -87,3 +87,23 @@ export function createLifeSuppliesReader(privateKey, run = exec, now = () => new
   // Only the files are reused: days left and snoozing follow the date in Japan at each request.
   return async () => due(await readFiles());
 }
+
+const UPDATE_FIELDS = ['date', 'area', 'title', 'summary', 'usage'];
+
+// Only the known text fields leave the server. One unusable entry fails the whole read, so a
+// mistake in life is noticed instead of silently hiding an update.
+export function parseUpdates(text) {
+  const entries = JSON.parse(text);
+  if (!Array.isArray(entries)) throw Error('updates.json must be an array');
+  const items = entries.map(entry => {
+    const fields = entry?.note === undefined ? UPDATE_FIELDS : [...UPDATE_FIELDS, 'note'];
+    if (fields.some(field => typeof entry?.[field] !== 'string' || !entry[field].trim()) || !/^\d{4}-\d\d-\d\d$/.test(entry.date)) throw Error('Unusable entry in updates.json');
+    return Object.fromEntries(fields.map(field => [field, entry[field]]));
+  });
+  return { items: items.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
+}
+
+export function createLifeUpdatesReader(privateKey, run = exec, now = () => new Date()) {
+  const read = createLifeReader(privateKey, ['docs/updates.json'], run);
+  return read && reuse(async () => parseUpdates((await read())[0]), now);
+}
