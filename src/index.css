@@ -5,7 +5,7 @@
    トークンとサンプル部品を参考にしている。色は無彩色とアクセント1色だけを使う。 */
 @theme {
   --font-sans: 'Noto Sans JP Variable', 'Noto Sans JP', 'Hiragino Sans', sans-serif;
-  --color-accent: #22365a;
+  --color-accent: #0069d1;
   --color-accent-dark: color-mix(in oklab, var(--color-accent) 80%, black);
   --color-ink: #1a1a1a;
   --color-muted: #595959;
