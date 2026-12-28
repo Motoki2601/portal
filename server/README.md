@@ -108,6 +108,45 @@ gcloud run deploy portal-commerce-api --source server --region asia-northeast1 \
 server/node_modules/.bin/firebase deploy --project FIREBASE_PROJECT_ID --only firestore:rules
 ```
 
+### 自動デプロイ
+
+`server/`等の変更がmainに入ると、`.github/workflows/commerce-api.yml`がテスト成功後にCloud Runへデプロイし、`/health`の応答と未認証401を確認する。環境変数・Secret・実行用Service Accountは指定せず、サービスの既存設定を引き継ぐ。Firestore Rulesは対象外で、従来どおり別途反映する。
+
+鍵はGitHubに保存しない。Google Cloud側で、このリポジトリのmainへのpushで動いたworkflowだけにデプロイ用Service Accountの利用を許可する。**mainに入れた変更は本番で動く**ため、レビュー前の変更をmainへ入れない。
+
+初回だけCloud Shellで次を実行する（リポジトリのcloneは不要）。
+
+```bash
+(
+set -euo pipefail
+PROJECT=wishlist-app-dcd2e
+POOL=projects/961025790712/locations/global/workloadIdentityPools/github
+DEPLOYER=portal-deployer@$PROJECT.iam.gserviceaccount.com
+RUNTIME=$(gcloud run services describe portal-commerce-api --region asia-northeast1 --project $PROJECT --format='value(spec.template.spec.serviceAccountName)')
+test -n "$RUNTIME"
+
+gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project $PROJECT
+gcloud iam service-accounts create portal-deployer --project $PROJECT --display-name "Portal deploy from GitHub"
+gcloud iam workload-identity-pools create github --project $PROJECT --location global
+gcloud iam workload-identity-pools providers create-oidc portal --project $PROJECT --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref,attribute.event_name=assertion.event_name" \
+  --attribute-condition "assertion.repository_id == '1194484275' && assertion.ref == 'refs/heads/main' && assertion.event_name == 'push'"
+sleep 15
+
+gcloud iam service-accounts add-iam-policy-binding $DEPLOYER --project $PROJECT \
+  --role roles/iam.workloadIdentityUser --member "principalSet://iam.googleapis.com/$POOL/attribute.repository_id/1194484275"
+for ROLE in roles/run.sourceDeveloper roles/serviceusage.serviceUsageConsumer; do
+  gcloud projects add-iam-policy-binding $PROJECT --role $ROLE --member "serviceAccount:$DEPLOYER" --condition None
+done
+gcloud iam service-accounts add-iam-policy-binding $RUNTIME --project $PROJECT \
+  --role roles/iam.serviceAccountUser --member "serviceAccount:$DEPLOYER"
+echo "完了: 実行用アカウントは $RUNTIME"
+)
+```
+
+止めるときは`gcloud iam workload-identity-pools providers update-oidc portal --disabled --workload-identity-pool github --location global --project wishlist-app-dcd2e`を実行する。手動デプロイは引き続き使える。前の版へ戻すときは、古いworkflowを再実行せず（古いコードのデプロイは止まる）、変更を取り消すPRをmainに入れる。
+
 Cloud Runの入口を公開するのはFirebase Bearer tokenをAPIで検証するため。/health以外は認証必須。Cloud Run IAMトークンとFirebase tokenを同じAuthorizationヘッダーへ同時指定しない。
 
 ルールは既存 `wishlist/data`、`recipes/data`、`books/data` の本人アクセスだけ許可し、commerceはread/writeともAPI経由。このallowlist外の既存機能がある場合は反映前に確認する。Portalの既存コードは上記3documentのみ使用していた。

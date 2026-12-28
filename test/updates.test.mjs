@@ -14,7 +14,7 @@ async function open(t) {
   globalThis.fetch = url => { assert.equal(new URL(url).pathname, '/life/updates'); return answer.promise; };
   const view = mount(Updates);
   t.after(view.unmount);
-  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' }, onBack: () => {} });
+  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
   return { view, answer: (body, status = 200) => act(async () => answer.resolve(new Response(JSON.stringify(body), { status }))) };
 }
 

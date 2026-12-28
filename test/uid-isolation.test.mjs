@@ -154,8 +154,9 @@ test('app: an item of A open in the editor closes when the account switches to B
   await view.render({});
   await act(async () => bus.auth(user('A')));
   const click = node => act(async () => node.click());
-  await click([...view.container.querySelectorAll('button')].find(b => b.textContent.includes('欲しいものリスト')));
-  await act(async () => bus.lists[0].change({ items: [item('a', 'gift of A')], ready: true }));
+  await click([...view.container.querySelectorAll('button')].find(b => b.textContent.includes('欲しいもの')));
+  // The home tiles subscribed first; the page that just opened is the latest subscriber.
+  await act(async () => bus.lists.at(-1).change({ items: [item('a', 'gift of A')], ready: true }));
   await click(view.container.querySelector('.lucide-pencil').closest('button'));
   assert([...document.querySelectorAll('input')].some(input => input.value === 'gift of A'));
   await act(async () => bus.auth(user('B')));

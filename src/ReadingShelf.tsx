@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type ChangeEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { auth } from './firebase';
-import { ArrowLeft } from 'lucide-react';
+import PageHeading from './components/PageHeading';
 import { parseReadingLog, type ReadingBook } from './readingLog';
 
 const views = ['作家別', '読了', '読みたい'] as const;
@@ -11,7 +11,7 @@ function searchText(value: string) {
   return value.normalize('NFKC').toLocaleLowerCase('ja').trim();
 }
 
-export default function ReadingShelf({ onBack, user }: { onBack: () => void; user: User }) {
+export default function ReadingShelf({ user }: { user: User }) {
   const fileInput = useId();
   const [books, setBooks] = useState<ReadingBook[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -85,91 +85,73 @@ export default function ReadingShelf({ onBack, user }: { onBack: () => void; use
   const counts = { 作家別: null, 読了: finished.length, 読みたい: wishlist.length };
 
   return (
-    <div className="min-h-screen bg-neutral-100 text-neutral-900">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center px-5 py-3 sm:px-9">
-          <button type="button" onClick={onBack} className="flex items-center gap-2 rounded px-1 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">
-            <ArrowLeft size={16} aria-hidden="true" />
-            ポータルに戻る
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-5 pt-8 pb-14 sm:px-9 sm:pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">読書棚</h1>
+    <div className="space-y-4">
+      <PageHeading
+        title="読書棚"
+        detail={books && `読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}
+        action={
           <div>
             <input id={fileInput} type="file" accept=".md,.markdown,text/markdown,text/plain" className="peer sr-only" onChange={loadFile} disabled={loading} />
-            <label htmlFor={fileInput} className="inline-block cursor-pointer rounded-md bg-neutral-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-neutral-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-neutral-800">
+            <label htmlFor={fileInput} className="btn btn-outline cursor-pointer peer-focus-visible:outline-4 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-black">
               {loading ? '読み込み中…' : books === null ? '読書記録を開く' : 'ファイルを選び直す'}
             </label>
           </div>
-        </div>
+        }
+      />
 
-        {error && <p role="alert" className="mt-5 rounded-md border border-neutral-400 bg-white p-4 text-sm">{error}</p>}
+        {error && <p role="alert" className="panel px-6 py-5">{error}</p>}
 
-        {books === null ? (
-          <p className="mt-6 rounded-lg border border-neutral-200 bg-white px-5 py-6 leading-relaxed text-neutral-700">
-            {loading ? 'Lifeの読書記録を読み込んでいます。' : error ? '自動取得できませんでした。ページを再読み込みしてお試しください。' : 'Lifeから読書記録を取得します。'}
-          </p>
+        {books === null ? !error && (
+          <p role="status" className="panel px-6 py-8 text-muted">Lifeの読書記録を読み込んでいます。</p>
         ) : (
           <>
-            <div role="group" aria-label="本の表示" className="mt-8 flex gap-5 border-b border-neutral-300 sm:gap-8">
+            <div role="group" aria-label="本の表示" className="flex border-b border-line">
               {views.map(option => (
                 <button key={option} type="button" onClick={() => setView(option)} aria-pressed={view === option}
-                  className={`border-b-2 py-3 text-sm whitespace-nowrap ${view === option ? 'border-neutral-900 font-semibold text-neutral-900' : 'border-transparent text-neutral-600 hover:text-neutral-900'}`}>
-                  {option}{counts[option] !== null && <span className="ml-1.5 tabular-nums text-neutral-600">{counts[option]}冊</span>}
+                  className={`-mb-px min-h-12 border-b-4 px-4 whitespace-nowrap max-sm:flex-1 sm:px-6 ${view === option ? 'border-accent font-bold text-accent' : 'border-transparent text-muted hover:border-line hover:text-ink'}`}>
+                  {option}{counts[option] !== null && <span className="ml-1.5 tabular-nums">{counts[option]}</span>}
                 </button>
               ))}
             </div>
 
-            <div className="my-6 flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row">
               {view === '作家別' && (
-                <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                  著者・訳者など
-                  <select value={selectedName} onChange={event => setSelectedName(event.target.value)}
-                    className="min-w-0 rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-900">
-                    <option value="">すべて</option>
-                    {authors.map(([name, count]) => <option key={name} value={name}>{name}（{count}冊）</option>)}
-                  </select>
-                </label>
+                <select aria-label="著者・訳者など" value={selectedName} onChange={event => setSelectedName(event.target.value)} className="field sm:flex-1">
+                  <option value="">すべての著者・訳者</option>
+                  {authors.map(([name, count]) => <option key={name} value={name}>{name}（{count}冊）</option>)}
+                </select>
               )}
-              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                書名・著者で検索
-                <input type="search" value={query} onChange={event => setQuery(event.target.value)}
-                  className="min-w-0 rounded-md border border-neutral-300 bg-white px-3 py-2.5 text-base text-neutral-900" />
-              </label>
+              <input type="search" aria-label="書名・著者で検索" placeholder="書名・著者で検索" value={query} onChange={event => setQuery(event.target.value)} className="field sm:flex-1" />
             </div>
 
-            <h2 aria-live="polite" className="mb-3 font-medium text-neutral-700">
-              {view === '作家別' && selectedName ? `${selectedName} · ` : ''}{shown.length}冊
+            <h2 aria-live="polite" className="font-bold">
+              {view === '作家別' && selectedName && `${selectedName} `}{shown.length}冊
             </h2>
             {shown.length === 0 ? (
-              <p className="rounded-lg border border-neutral-200 bg-white px-5 py-6 text-neutral-700">該当する本がありません。</p>
+              <p className="panel px-6 py-8 text-muted">該当する本がありません。検索語や著者を変えてみてください。</p>
             ) : (
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {shown.map((book, index) => (
-                  <li key={book.url ?? `${book.title}-${book.credits}-${index}`} className="min-w-0 rounded-lg border border-neutral-200 bg-white p-5">
-                    <h3 className="font-serif text-lg leading-snug font-semibold wrap-anywhere">{book.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-neutral-600 wrap-anywhere">{book.credits}</p>
-                    {(book.note || book.url) && (
-                      <div className="mt-4 space-y-2 border-t border-neutral-200 pt-3 text-sm">
-                        {book.note && (
-                          <details>
-                            <summary className="cursor-pointer font-medium">読書メモ</summary>
-                            <p className="mt-2 leading-relaxed whitespace-pre-wrap wrap-anywhere">{book.note}</p>
-                          </details>
-                        )}
-                        {book.url && <a href={book.url} target="_blank" rel="noreferrer" className="text-neutral-600 underline underline-offset-3 hover:text-neutral-900">元の記録</a>}
-                      </div>
-                    )}
+                  <li key={book.url ?? `${book.title}-${book.credits}-${index}`} className="panel min-w-0 p-5">
+                      <h3 className="text-lg leading-snug font-bold wrap-anywhere">{book.title}</h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted wrap-anywhere">{book.credits}</p>
+                      {(book.note || book.url) && (
+                        <div className="mt-3 space-y-2 text-sm">
+                          {book.note && (
+                            <details>
+                              <summary className="py-1 font-bold text-accent">読書メモ</summary>
+                              <p className="mt-1 leading-relaxed whitespace-pre-wrap wrap-anywhere">{book.note}</p>
+                            </details>
+                          )}
+                          {book.url && <a href={book.url} target="_blank" rel="noreferrer" className="inline-block py-1 text-accent underline underline-offset-3 hover:text-ink">元の記録</a>}
+                        </div>
+                      )}
                   </li>
                 ))}
               </ul>
             )}
           </>
         )}
-      </main>
     </div>
   );
 }
