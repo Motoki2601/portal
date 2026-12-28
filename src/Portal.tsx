@@ -1,4 +1,4 @@
-import { LogOut, ShoppingBag, BookOpen, ChefHat, } from 'lucide-react';
+import { LogOut, ShoppingBag, BookOpen, ChefHat } from 'lucide-react';
 import { signOut, type User } from 'firebase/auth';
 import Supplies from './Supplies';
 import Schedule from './Schedule';
