@@ -6,7 +6,7 @@
 @theme {
   --font-sans: 'Noto Sans JP Variable', 'Noto Sans JP', 'Hiragino Sans', sans-serif;
   --color-accent: #22365a;
-  --color-accent-dark: #16243e;
+  --color-accent-dark: color-mix(in oklab, var(--color-accent) 80%, black);
   --color-ink: #1a1a1a;
   --color-muted: #595959;
   --color-edge: #666666;   /* 入力欄など、操作できるものの枠 */

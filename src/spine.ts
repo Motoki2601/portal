@@ -1,10 +1,18 @@
-const cloths = ['#22365a', '#e6e6e6', '#8592a8', '#4d4d4d', '#f2f2f2', '#cdd4df', '#5a6b88', '#b3b3b3'];
-const dark = new Set(['#22365a', '#4d4d4d', '#5a6b88']);
+const accent = (percent: number, base: string) => `color-mix(in oklab, var(--color-accent) ${percent}%, ${base})`;
+const cloths = [
+  { background: 'var(--color-accent)', color: '#ffffff' },
+  { background: '#e6e6e6', color: '#1a1a1a' },
+  { background: accent(45, 'white'), color: '#1a1a1a' },
+  { background: accent(65, 'black'), color: '#ffffff' },
+  { background: '#f2f2f2', color: '#1a1a1a' },
+  { background: accent(20, 'white'), color: '#1a1a1a' },
+  { background: '#4d4d4d', color: '#ffffff' },
+  { background: '#cccccc', color: '#1a1a1a' },
+];
 
 /** 書影がないので、書名から決まる濃淡と高さで背表紙を作る。同じ本はいつも同じ見た目になる。 */
 export function spine(title: string) {
   let hash = 7;
   for (const char of title) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-  const background = cloths[hash % cloths.length];
-  return { background, color: dark.has(background) ? '#ffffff' : '#1a1a1a', height: `${78 + (hash >>> 4) % 23}%` };
+  return { ...cloths[hash % cloths.length], height: `${78 + (hash >>> 4) % 23}%` };
 }
