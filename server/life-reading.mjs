@@ -31,9 +31,28 @@ function createLifeReader(privateKey, paths, run) {
   };
 }
 
-export function createLifeReadingReader(privateKey, run = exec) {
+const REUSE_MS = 5 * 60000;
+
+// Each reader keeps its own last result in this instance's memory, so kinds never mix. Requests
+// that arrive during a read wait for that read. A failure is not kept, and an expired result is
+// never returned. Callers must authorize every request before they get here.
+function reuse(read, now) {
+  let saved = null;
+  let pending = null;
+  return () => {
+    const startedAt = now().getTime();
+    const age = saved && startedAt - saved.startedAt;
+    if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved.value);
+    pending ??= read()
+      .then(value => { saved = { value, startedAt }; return value; })
+      .finally(() => { pending = null; });
+    return pending;
+  };
+}
+
+export function createLifeReadingReader(privateKey, run = exec, now = () => new Date()) {
   const read = createLifeReader(privateKey, ['notes/reading_log.md'], run);
-  return read && (async () => (await read())[0]);
+  return read && reuse(async () => (await read())[0], now);
 }
 
 const DAY = 86400000;
@@ -58,9 +77,13 @@ export function dueSupplies(estimates, items, syncState, today) {
 
 export function createLifeSuppliesReader(privateKey, run = exec, now = () => new Date()) {
   const read = createLifeReader(privateKey, ['inventory/derived/estimates.json', 'inventory/master/items.json', 'inventory/state/sync_state.json'], run);
-  return read && (async () => {
-    const [estimates, items, syncState] = (await read()).map(text => JSON.parse(text));
-    const today = new Date(now().getTime() + 9 * 3600000).toISOString().slice(0, 10);
-    return dueSupplies(estimates, items, syncState, today);
-  });
+  if (!read) return null;
+  const due = files => dueSupplies(...files, new Date(now().getTime() + 9 * 3600000).toISOString().slice(0, 10));
+  const readFiles = reuse(async () => {
+    const files = (await read()).map(text => JSON.parse(text));
+    due(files); // Files that cannot be used must fail here, before they are kept.
+    return files;
+  }, now);
+  // Only the files are reused: days left and snoozing follow the date in Japan at each request.
+  return async () => due(await readFiles());
 }
