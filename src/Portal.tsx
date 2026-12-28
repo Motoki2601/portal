@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { BookOpen, ChefHat, ChevronRight, ShoppingBag, Sparkles } from 'lucide-react';
+import ListExport from './ListExport';
 import Schedule from './Schedule';
 import Supplies from './Supplies';
 import { useCollection } from './hooks/useCollection';
@@ -85,6 +86,7 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
           </button>
         </div>
       </div>
+      <ListExport wishlist={wishlist} recipes={recipes} />
     </>
   );
 }
