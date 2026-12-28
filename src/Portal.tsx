@@ -5,7 +5,6 @@ import Schedule from './Schedule';
 import Supplies from './Supplies';
 import { useCollection } from './hooks/useCollection';
 import { parseReadingLog, type ReadingBook } from './readingLog';
-import { spine } from './spine';
 import { saveItems, saveRecipes, subscribeItems, subscribeRecipes } from './storage';
 import type { RecipeItem, View, WishItem } from './types';
 import { useApi } from './useApi';
@@ -39,7 +38,7 @@ function TopNames({ items }: { items: { id: string; name: string; rank: number }
   return (
     <span className="mt-2 block w-full text-sm text-muted">
       {[...items].sort((a, b) => b.rank - a.rank).slice(0, 2).map(item => (
-        <span key={item.id} className="block truncate">{item.name}</span>
+        <span key={item.id} className="mt-1 line-clamp-2 leading-snug wrap-anywhere">{item.name}</span>
       ))}
     </span>
   );
@@ -79,18 +78,9 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
             count={recipes.ready ? `${uncooked.length}件` : undefined} onOpen={() => onOpen('recipes')}>
             <TopNames items={uncooked} />
           </Tile>
-          <Tile title="読書棚" icon={<BookOpen size={20} className="max-sm:hidden" aria-hidden="true" />} className={`col-span-2 ${finished.length > 0 ? 'pb-0 sm:pb-0' : ''}`}
+          <Tile title="読書棚" icon={<BookOpen size={20} className="max-sm:hidden" aria-hidden="true" />} className="col-span-2"
             count={books.length > 0 ? `読了 ${finished.length}冊` : undefined} onOpen={() => onOpen('reading-shelf')}>
-            {finished.length > 0 && (
-              <span aria-hidden="true" className="mt-3 flex h-36 w-full items-end gap-1 overflow-hidden">
-                {finished.slice(0, 16).map((book, index) => (
-                  <span key={index} style={spine(book.title)}
-                    className="w-8 shrink-0 overflow-hidden rounded-t-xs pt-3 text-xs leading-8 text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]">
-                    {book.title}
-                  </span>
-                ))}
-              </span>
-            )}
+            {books.length > 0 && <span className="text-sm text-muted tabular-nums">読みたい {books.length - finished.length}冊</span>}
           </Tile>
           <Supplies user={user} />
         </div>
