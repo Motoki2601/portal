@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeReadingReader, createLifeSuppliesReader, createLifeUpdatesReader } from '../life-reading.mjs';
+import { createLifeReadingReader, createLifeRecipesReader, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -219,4 +219,52 @@ test('updates requires an authorized user and never accepts a path', async t => 
   assert.equal((await get('?path=other', 'owner')).status, 400);
   assert.equal(calls, 0);
   assert.deepEqual(await (await get('', 'owner')).json(), { items: [] });
+});
+
+const entry = { id: 'a', name: '架空の品', url: '', tags: ['x'], rank: 3, memo: '1\n2', createdAt: '2026-12-29T03:00:00.000Z', updatedAt: '2026-12-29T03:00:00.000Z' };
+const wish = { ...entry, price: 0, purchased: false }, recipe = { ...entry, ingredients: '', cooked: true };
+
+test('wishlist and recipes come from their own file with every item unchanged', async () => {
+  assert.equal(createLifeWishlistReader(''), null);
+  assert.equal(createLifeRecipesReader(''), null);
+  const wishes = [wish, { ...wish, id: 'b', price: 1.5, url: 'https://example.com/a?b=c', purchased: true }];
+  const git = fakeGit({ 'lists/wishlist.json': JSON.stringify(wishes), 'lists/recipes.json': JSON.stringify([recipe]) });
+  const readWishes = createLifeWishlistReader('fixture', git.run);
+  assert.deepEqual(await readWishes(), { items: wishes });
+  assert.deepEqual(await createLifeRecipesReader('fixture', git.run)(), { items: [recipe] });
+  await readWishes();
+  assert.equal(git.clones, 2);
+});
+
+test('an unusable list is a failure, not a result to keep', async () => {
+  const changes = [{ id: ' ' }, { name: '' }, { url: 'javascript:alert(1)' }, { url: 'https://' }, { tags: 'x' }, { tags: [''] }, { rank: 0 }, { rank: 2.5 }, { rank: '3' },
+    { price: '1' }, { price: -1 }, { purchased: 'true' }, { memo: null }, { createdAt: '2026-12-29' }, { updatedAt: 'x' }, { memo: undefined }, { cooked: true }];
+  const broken = ['{', '{}', '[null]', JSON.stringify([wish, wish]), ...changes.map(change => JSON.stringify([wish, { ...wish, id: 'b', ...change }]))];
+  const git = fakeGit({});
+  const read = createLifeWishlistReader('fixture', git.run);
+  for (const text of broken) {
+    git.files = { 'lists/wishlist.json': text };
+    await assert.rejects(read(), undefined, text);
+  }
+  await assert.rejects(createLifeRecipesReader('fixture', fakeGit({ 'lists/recipes.json': JSON.stringify([{ ...recipe, cooked: 1 }]) }).run)());
+  git.files = { 'lists/wishlist.json': '[]' };
+  assert.deepEqual(await read(), { items: [] });
+});
+
+test('lists require an authorized user, never accept a path, and do not mix', async t => {
+  const calls = [];
+  const reader = name => async () => { calls.push(name); return { items: [name] }; };
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), readLifeWishlist: reader('wishlist'), readLifeRecipes: reader('recipes') });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const get = (path, token) => fetch(`http://127.0.0.1:${server.address().port}/life/${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  for (const name of ['wishlist', 'recipes']) {
+    calls.length = 0;
+    assert.equal((await get(name, null)).status, 401);
+    assert.equal((await get(name, 'other')).status, 403);
+    assert.equal((await get(`${name}?path=other`, 'owner')).status, 400);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(await (await get(name, 'owner')).json(), { items: [name] });
+    assert.deepEqual(calls, [name]);
+  }
 });

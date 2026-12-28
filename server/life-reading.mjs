@@ -117,3 +117,40 @@ export function createLifeUpdatesReader(privateKey, run = exec, now = () => new 
   const read = createLifeReader(privateKey, ['docs/updates.json'], run);
   return read && reuse(async () => parseUpdates((await read())[0]), now);
 }
+
+const isText = value => typeof value === 'string';
+const isName = value => isText(value) && value.trim() !== '';
+const isTime = value => isText(value) && /^\d{4}-\d\d-\d\dT.+(Z|[+-]\d\d:\d\d)$/.test(value) && !Number.isNaN(Date.parse(value));
+// The page links to these, so nothing but the web may pass.
+const isLink = value => value === '' || (isText(value) && /^https?:\/\//.test(value) && URL.canParse(value));
+const isFlag = value => typeof value === 'boolean';
+const LIST_FIELDS = {
+  id: isName, name: isName, url: isLink, tags: value => Array.isArray(value) && value.every(isName),
+  rank: value => Number.isInteger(value) && value >= 1 && value <= 5, memo: isText, createdAt: isTime, updatedAt: isTime,
+};
+const WISH_FIELDS = { ...LIST_FIELDS, price: value => Number.isFinite(value) && value >= 0, purchased: isFlag };
+const RECIPE_FIELDS = { ...LIST_FIELDS, ingredients: isText, cooked: isFlag };
+
+// The same rules as check_records.py in life. Every field is required and one unusable entry fails
+// the whole read, so a mistake made while editing is noticed instead of hiding or changing an item.
+function parseList(text, fields) {
+  const entries = JSON.parse(text);
+  if (!Array.isArray(entries)) throw Error('A list must be an array');
+  const names = Object.keys(fields);
+  entries.forEach((entry, index) => {
+    const wrong = names.find(name => !fields[name](entry?.[name])) ?? Object.keys(entry).find(name => !names.includes(name));
+    if (wrong !== undefined) throw Error(`Unusable field in entry ${index + 1}`);
+  });
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw Error('Repeated id in a list');
+  return { items: entries };
+}
+
+export function createLifeWishlistReader(privateKey, run = exec, now = () => new Date()) {
+  const read = createLifeReader(privateKey, ['lists/wishlist.json'], run);
+  return read && reuse(async () => parseList((await read())[0], WISH_FIELDS), now);
+}
+
+export function createLifeRecipesReader(privateKey, run = exec, now = () => new Date()) {
+  const read = createLifeReader(privateKey, ['lists/recipes.json'], run);
+  return read && reuse(async () => parseList((await read())[0], RECIPE_FIELDS), now);
+}
