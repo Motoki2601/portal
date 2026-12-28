@@ -1,57 +1,34 @@
-import type { SortKey } from '../types';
-
-interface Props {
+interface Props<K extends string> {
   tags: string[];
   selectedTag: string;
-  sortKey: SortKey;
-  showPurchased: boolean;
+  sortOptions: { value: K; label: string }[];
+  sortKey: K;
+  doneLabel: string;
+  showDone: boolean;
   onTagChange: (t: string) => void;
-  onSortChange: (s: SortKey) => void;
-  onShowPurchasedChange: (v: boolean) => void;
+  onSortChange: (s: K) => void;
+  onShowDoneChange: (v: boolean) => void;
 }
 
-export default function FilterBar({
-  tags, selectedTag, sortKey, showPurchased,
-  onTagChange, onSortChange, onShowPurchasedChange,
-}: Props) {
+const control = 'min-h-11 min-w-0 rounded-xl bg-white px-3 text-base sm:text-sm';
+
+export default function FilterBar<K extends string>({
+  tags, selectedTag, sortOptions, sortKey, doneLabel, showDone,
+  onTagChange, onSortChange, onShowDoneChange,
+}: Props<K>) {
   return (
-    <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-slate-100 shadow-sm p-3.5">
-      <div className="flex flex-wrap gap-2">
-        {/* タグフィルタ */}
-        <select
-          value={selectedTag}
-          onChange={e => onTagChange(e.target.value)}
-          className="border border-slate-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white text-slate-700"
-        >
-          <option value="">すべてのタグ</option>
-          {tags.map(t => (
-            <option key={t} value={t}>#{t}</option>
-          ))}
-        </select>
-
-        {/* ソート */}
-        <select
-          value={sortKey}
-          onChange={e => onSortChange(e.target.value as SortKey)}
-          className="border border-slate-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white text-slate-700"
-        >
-          <option value="rank">優先度順</option>
-          <option value="price_asc">価格：安い順</option>
-          <option value="price_desc">価格：高い順</option>
-          <option value="createdAt">追加順</option>
-        </select>
-
-        {/* 購入済み表示切替 */}
-        <label className="flex items-center gap-1.5 cursor-pointer text-sm text-slate-600 border border-slate-200 rounded-xl px-3 py-1.5 bg-white">
-          <input
-            type="checkbox"
-            checked={showPurchased}
-            onChange={e => onShowPurchasedChange(e.target.checked)}
-            className="w-3.5 h-3.5 accent-indigo-600"
-          />
-          購入済みも表示
-        </label>
-      </div>
+    <div className="grid grid-cols-2 gap-2 sm:flex">
+      <select aria-label="タグで絞り込み" value={selectedTag} onChange={e => onTagChange(e.target.value)} className={control}>
+        <option value="">すべてのタグ</option>
+        {tags.map(t => <option key={t} value={t}>#{t}</option>)}
+      </select>
+      <select aria-label="並び替え" value={sortKey} onChange={e => onSortChange(e.target.value as K)} className={control}>
+        {sortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm sm:px-3">
+        <input type="checkbox" checked={showDone} onChange={e => onShowDoneChange(e.target.checked)} className="size-5 accent-tone-deep" />
+        {doneLabel}
+      </label>
     </div>
   );
 }

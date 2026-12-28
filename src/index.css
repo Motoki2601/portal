@@ -1,1 +1,64 @@
 @import "tailwindcss";
+@import "@fontsource/zen-kaku-gothic-new/500.css";
+@import "@fontsource/zen-kaku-gothic-new/700.css";
+
+/* 場所ごとの色。data-tone を付けた要素の内側では、bg-tone などがその場所の色になる。 */
+:root, [data-tone='home'] {
+  --tone: #27357e;       /* 藍 */
+  --on-tone: #ffffff;
+  --tone-deep: #27357e;  /* 白い面の上の文字・アイコン */
+  --tone-soft: #e3e7f6;
+}
+[data-tone='wishlist'] {
+  --tone: #a93650;       /* 茜 */
+  --on-tone: #ffffff;
+  --tone-deep: #98294a;
+  --tone-soft: #f8e4e8;
+}
+[data-tone='recipes'] {
+  --tone: #ecb23c;       /* 山吹 */
+  --on-tone: #17213d;
+  --tone-deep: #835300;
+  --tone-soft: #fbefd2;
+}
+[data-tone='reading-shelf'] {
+  --tone: #2a624f;       /* 松葉 */
+  --on-tone: #ffffff;
+  --tone-deep: #2a624f;
+  --tone-soft: #dfeee8;
+}
+
+@theme inline {
+  --font-sans: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --color-tone: var(--tone);
+  --color-on-tone: var(--on-tone);
+  --color-tone-deep: var(--tone-deep);
+  --color-tone-soft: var(--tone-soft);
+}
+@theme {
+  --color-ground: #eaedf3;
+  --color-ink: #17213d;
+  --color-muted: #545e78;
+  --color-line: #d8dde8;
+}
+
+@layer base {
+  body { @apply bg-ground font-medium text-ink antialiased; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--tone-deep); outline-offset: 2px; }
+  .bg-tone :focus-visible, .bg-tone:focus-visible { outline-color: var(--on-tone); outline-offset: -5px; }
+}
+
+@layer components {
+  .panel { @apply rounded-3xl bg-white; }
+  /* 16px未満の入力欄はiOSで自動ズームされるため text-base にする */
+  .field { @apply w-full min-w-0 rounded-xl border border-line bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-colors disabled:opacity-50; }
+  .btn-tone { @apply bg-tone text-on-tone not-disabled:hover:brightness-110; }
+  .btn-quiet { @apply bg-ground text-ink not-disabled:hover:bg-line; }
+  .icon-btn { @apply inline-flex size-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-tone-soft hover:text-tone-deep; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

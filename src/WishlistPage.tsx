@@ -8,12 +8,18 @@ import ItemCard from './components/ItemCard';
 import ItemModal from './components/ItemModal';
 import FilterBar from './components/FilterBar';
 
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'rank', label: '優先度順' },
+  { value: 'price_asc', label: '価格：安い順' },
+  { value: 'price_desc', label: '価格：高い順' },
+  { value: 'createdAt', label: '追加順' },
+];
+
 interface Props {
   user: User;
-  onBack: () => void;
 }
 
-export default function WishlistPage({ user, onBack }: Props) {
+export default function WishlistPage({ user }: Props) {
   const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<WishItem>(user.uid, subscribeItems, saveItems);
   const [editItem, setEditItem] = useState<WishItem | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -56,9 +62,7 @@ export default function WishlistPage({ user, onBack }: Props) {
 
   return (
     <CollectionPage
-      title="✦ 欲しいものリスト"
-      onBack={onBack}
-      emptyIcon="🛍️"
+      title="欲しいものリスト"
       itemCount={filtered.length}
       totalCount={items.length}
       onAdd={openAdd}
@@ -69,21 +73,21 @@ export default function WishlistPage({ user, onBack }: Props) {
         <FilterBar
           tags={tags}
           selectedTag={selectedTag}
+          sortOptions={SORT_OPTIONS}
           sortKey={sortKey}
-          showPurchased={showPurchased}
+          doneLabel="購入済みも表示"
+          showDone={showPurchased}
           onTagChange={setSelectedTag}
           onSortChange={setSortKey}
-          onShowPurchasedChange={setShowPurchased}
+          onShowDoneChange={setShowPurchased}
         />
       }
-      footerExtra={totalPrice > 0 && (
-        <span className="text-indigo-700 ml-2">¥{totalPrice.toLocaleString()}</span>
-      )}
+      summary={totalPrice > 0 && `合計 ¥${totalPrice.toLocaleString()}`}
       modal={showModal && (
         <ItemModal key={editItem?.id ?? 'new'} item={editItem} onSave={handleSave} onClose={closeModal} />
       )}
     >
-      <div className="space-y-3">
+      <div className="grid items-start gap-3 md:grid-cols-2">
         {filtered.map(item => (
           <ItemCard
             key={item.id}
