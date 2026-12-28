@@ -155,6 +155,6 @@ transport非依存の `createCommerceTools` と注入providerの `runCommerceCon
 save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存snapshotが大きくても書込み成功後に応答サイズ上限で失敗させない。直接 `POST /recommendations` は従来どおり完全な推薦snapshotを返し、同じmutation IDの再送は同じID/保存内容になる。
 実AI/検索providerと会話UIの接続は後続。詳細・入力フィールドは [conversation-tools.md](../docs/personal-commerce/conversation-tools.md)。
 
-## Life?????
+## Life reading
 
-`GET /life/reading` ?Firebase ID token?UID allowlist?????Life? `main` ? `notes/reading_log.md` ?????????????`LIFE_GITHUB_DEPLOY_KEY` ?Life?????????deploy key???Secret Manager????????????????Git?????????
+`GET /life/reading` requires Firebase authentication and an allowed user. It reads only `notes/reading_log.md` from the Life repository main branch. Configure `LIFE_GITHUB_DEPLOY_KEY` with a read-only deploy key through Secret Manager; never include it in client assets, Git, or logs.

@@ -36,7 +36,7 @@ export default function ReadingShelf({ onBack, user }: { onBack: () => void; use
         const nextBooks = parseReadingLog(result.content);
         if (!controller.signal.aborted && auth.currentUser?.uid === user.uid) setBooks(nextBooks);
       } catch {
-        if (!controller.signal.aborted) setError('Life???????????????????????????????????????');
+        if (!controller.signal.aborted) setError('Lifeから取得できませんでした。時間をおいて再度開くか、ファイルを選択してください。');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
