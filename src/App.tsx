@@ -5,6 +5,7 @@ import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
 import ReadingShelf from './ReadingShelf';
+import Updates from './Updates';
 import Shell from './components/Shell';
 import type { View } from './types';
 
@@ -58,6 +59,7 @@ export default function App() {
       {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
         : view === 'recipes' ? <RecipePage key={user.uid} user={user} />
         : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
+        : view === 'updates' ? <Updates key={user.uid} user={user} />
         : <Portal key={user.uid} user={user} onOpen={openView} />}
     </Shell>
   );

@@ -28,4 +28,4 @@ export interface RecipeItem {
 
 export type RecipeSortKey = 'rank' | 'createdAt';
 
-export type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf';
+export type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf' | 'updates';

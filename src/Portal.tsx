@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { BookOpen, ChefHat, ChevronRight, ShoppingBag } from 'lucide-react';
+import { BookOpen, ChefHat, ChevronRight, ShoppingBag, Sparkles } from 'lucide-react';
 import Schedule from './Schedule';
 import Supplies from './Supplies';
 import { useCollection } from './hooks/useCollection';
@@ -83,6 +83,12 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
             {books.length > 0 && <span className="text-sm text-muted tabular-nums">読みたい {books.length - finished.length}冊</span>}
           </Tile>
           <Supplies user={user} />
+          <button type="button" onClick={() => onOpen('updates')}
+            className="panel group col-span-2 flex items-center gap-2 p-4 text-left text-accent hover:border-ink sm:p-5">
+            <Sparkles size={20} aria-hidden="true" />
+            <span className="min-w-0 flex-1 leading-normal font-bold underline-offset-3 group-hover:underline">アップデート状況</span>
+            <ChevronRight size={18} aria-hidden="true" className="-mr-1 shrink-0" />
+          </button>
         </div>
       </div>
     </>
