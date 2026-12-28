@@ -1,6 +1,8 @@
 name: Frontend checks
 
 on:
+  # deploy.yml runs the same checks before it publishes.
+  workflow_call:
   pull_request:
     paths:
       - 'src/**'

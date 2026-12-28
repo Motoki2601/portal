@@ -6,12 +6,22 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+# One at a time, checks included, so that publications keep the order of the pushes.
+concurrency:
+  group: deploy-pages
 
 jobs:
+  check:
+    uses: ./.github/workflows/frontend.yml
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -19,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
