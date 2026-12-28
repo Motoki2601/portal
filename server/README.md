@@ -145,7 +145,7 @@ echo "完了: 実行用アカウントは $RUNTIME"
 )
 ```
 
-止めるときは`gcloud iam workload-identity-pools providers update-oidc portal --disabled --workload-identity-pool github --location global --project wishlist-app-dcd2e`を実行する。手動デプロイは引き続き使える。
+止めるときは`gcloud iam workload-identity-pools providers update-oidc portal --disabled --workload-identity-pool github --location global --project wishlist-app-dcd2e`を実行する。手動デプロイは引き続き使える。前の版へ戻すときは、古いworkflowを再実行せず（古いコードのデプロイは止まる）、変更を取り消すPRをmainに入れる。
 
 Cloud Runの入口を公開するのはFirebase Bearer tokenをAPIで検証するため。/health以外は認証必須。Cloud Run IAMトークンとFirebase tokenを同じAuthorizationヘッダーへ同時指定しない。
 
