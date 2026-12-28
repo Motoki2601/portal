@@ -1,11 +1,9 @@
 import { useState, useMemo } from 'react';
 import type { User } from 'firebase/auth';
-import { subscribeItems, saveItems } from './storage';
 import type { WishItem, SortKey } from './types';
-import { useCollection } from './hooks/useCollection';
+import { useApi } from './useApi';
 import CollectionPage from './components/CollectionPage';
 import ItemCard from './components/ItemCard';
-import ItemModal from './components/ItemModal';
 import FilterBar from './components/FilterBar';
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
@@ -20,9 +18,8 @@ interface Props {
 }
 
 export default function WishlistPage({ user }: Props) {
-  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<WishItem>(user.uid, subscribeItems, saveItems);
-  const [editItem, setEditItem] = useState<WishItem | null>(null);
-  const [showModal, setShowModal] = useState(false);
+  const { data, failed } = useApi<{ items: WishItem[] }>(user, '/life/wishlist');
+  const items = useMemo(() => data?.items ?? [], [data]);
   const [selectedTag, setSelectedTag] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('rank');
   const [showPurchased, setShowPurchased] = useState(false);
@@ -41,21 +38,6 @@ export default function WishlistPage({ user }: Props) {
     });
   }, [items, selectedTag, sortKey, showPurchased]);
 
-  const openAdd = () => { setEditItem(null); setShowModal(true); };
-  const openEdit = (item: WishItem) => { setEditItem(item); setShowModal(true); };
-  const closeModal = () => { setShowModal(false); setEditItem(null); };
-
-  const handleSave = async (data: Omit<WishItem, 'id' | 'createdAt' | 'updatedAt'>) => {
-    const saved = await upsert(data, editItem);
-    if (saved) closeModal();
-    return saved;
-  };
-
-  const handleTogglePurchased = (id: string) => {
-    const item = items.find(i => i.id === id);
-    if (item) update(id, { purchased: !item.purchased });
-  };
-
   const totalPrice = filtered
     .filter(i => !i.purchased && i.price > 0)
     .reduce((sum, i) => sum + i.price, 0);
@@ -65,10 +47,8 @@ export default function WishlistPage({ user }: Props) {
       title="欲しいものリスト"
       itemCount={filtered.length}
       totalCount={items.length}
-      onAdd={openAdd}
-      saveError={saveError}
-      ready={ready}
-      loadError={loadError}
+      ready={data !== null}
+      failed={failed}
       filterBar={
         <FilterBar
           tags={tags}
@@ -83,20 +63,9 @@ export default function WishlistPage({ user }: Props) {
         />
       }
       summary={totalPrice > 0 && `合計 ¥${totalPrice.toLocaleString()}`}
-      modal={showModal && (
-        <ItemModal key={editItem?.id ?? 'new'} item={editItem} onSave={handleSave} onClose={closeModal} />
-      )}
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
-        {filtered.map(item => (
-          <ItemCard
-            key={item.id}
-            item={item}
-            onEdit={openEdit}
-            onDelete={remove}
-            onTogglePurchased={handleTogglePurchased}
-          />
-        ))}
+        {filtered.map(item => <ItemCard key={item.id} item={item} />)}
       </div>
     </CollectionPage>
   );
