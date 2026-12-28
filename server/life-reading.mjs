@@ -90,7 +90,17 @@ export function createLifeSuppliesReader(privateKey, run = exec, now = () => new
 
 const UPDATE_FIELDS = ['date', 'area', 'title', 'summary', 'usage'];
 
-// Only the known text fields leave the server. One unusable entry fails the whole read, so a
+function parseSources(sources) {
+  if (!Array.isArray(sources)) throw Error('Unusable sources in updates.json');
+  return sources.map(source => {
+    const { title, url } = source ?? {};
+    // The page links to these, so nothing but https may pass.
+    if (typeof title !== 'string' || !title.trim() || typeof url !== 'string' || !URL.canParse(url) || new URL(url).protocol !== 'https:') throw Error('Unusable sources in updates.json');
+    return { title, url };
+  });
+}
+
+// Only the known fields leave the server. One unusable entry fails the whole read, so a
 // mistake in life is noticed instead of silently hiding an update.
 export function parseUpdates(text) {
   const entries = JSON.parse(text);
@@ -98,7 +108,7 @@ export function parseUpdates(text) {
   const items = entries.map(entry => {
     const fields = entry?.note === undefined ? UPDATE_FIELDS : [...UPDATE_FIELDS, 'note'];
     if (fields.some(field => typeof entry?.[field] !== 'string' || !entry[field].trim()) || !/^\d{4}-\d\d-\d\d$/.test(entry.date)) throw Error('Unusable entry in updates.json');
-    return Object.fromEntries(fields.map(field => [field, entry[field]]));
+    return { ...Object.fromEntries(fields.map(field => [field, entry[field]])), sources: parseSources(entry.sources ?? []) };
   });
   return { items: items.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
 }

@@ -28,4 +28,14 @@ export interface RecipeItem {
 
 export type RecipeSortKey = 'rank' | 'createdAt';
 
+export interface Update {
+  date: string;
+  area: string;
+  title: string;
+  summary: string;
+  usage: string;
+  note?: string;
+  sources?: { title: string; url: string }[]; // 画面がAPIより先に公開された間は届かない
+}
+
 export type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf' | 'updates';

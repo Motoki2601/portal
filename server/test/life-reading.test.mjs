@@ -189,17 +189,18 @@ const update = extra => ({ date: '2026-12-29', area: 'Life', title: 'a', summary
 test('updates returns known fields only, newest first, keeping the order within a day', async () => {
   assert.equal(createLifeUpdatesReader(''), null);
   const git = fakeGit({ 'docs/updates.json': JSON.stringify([
-    update({ title: 'old', date: '2026-11-29' }), update({ title: 'first', secret: 'x' }), update({ title: 'second', note: 'd' }),
+    update({ title: 'old', date: '2026-11-29' }), update({ title: 'first', secret: 'x' }), update({ title: 'second', note: 'd', sources: [{ title: 's', url: 'https://example.com/a', secret: 'x' }] }),
   ]) });
   assert.deepEqual(await createLifeUpdatesReader('fixture', git.run)(), { items: [
-    update({ title: 'first' }), update({ title: 'second', note: 'd' }), update({ title: 'old', date: '2026-11-29' }),
+    update({ title: 'first', sources: [] }), update({ title: 'second', note: 'd', sources: [{ title: 's', url: 'https://example.com/a' }] }), update({ title: 'old', date: '2026-11-29', sources: [] }),
   ] });
 });
 
 test('an unusable updates file is a failure, not a result to keep', async () => {
   const git = fakeGit({});
   const read = createLifeUpdatesReader('fixture', git.run);
-  for (const broken of ['{', '{}', '[null]', JSON.stringify([update({ usage: '' })]), JSON.stringify([update({ date: '12/29' })]), JSON.stringify([update({ note: 1 })])]) {
+  for (const broken of ['{', '{}', '[null]', JSON.stringify([update({ usage: '' })]), JSON.stringify([update({ date: '12/29' })]), JSON.stringify([update({ note: 1 })]),
+    ...['x', [null], [{ title: 's' }], [{ title: 's', url: 'javascript:alert(1)' }], [{ title: '', url: 'https://example.com' }]].map(sources => JSON.stringify([update({ sources })]))]) {
     git.files = { 'docs/updates.json': broken };
     await assert.rejects(read());
   }
