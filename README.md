@@ -1,20 +1,24 @@
 # マイポータル
 
-個人用のポータルアプリ。Googleログイン後、以下のリストを管理できる。
+個人用のポータルアプリ。Googleログイン後、以下を見られる。画面は表示だけで、データの追加や変更は行わない。
 
-- 欲しいものリスト
-- 作ってみたい料理
+- 欲しいものリスト（非公開の life の `lists/wishlist.json` を表示）
+- 作ってみたい料理（非公開の life の `lists/recipes.json` を表示）
 - 読書棚（非公開の life の読書記録を表示。追加は会話で行う）
 - アップデート状況（非公開の life の `docs/updates.json` を表示。追加は life の `docs/WORKFLOW.md` に従う）
 - 今週の予定（Googleカレンダーを読み取り専用で表示）
 
-各データはFirebase Authでログインしたユーザーごとに、Firestoreへリアルタイム同期される。
+欲しいものと料理の追加・変更は会話で伝え、life のファイルを書き換える。形式は life の `lists/README.md` にある。
+
+画面はログインした本人のIDトークンを付けてCloud RunのAPI（`server/`）を呼び、APIが読み取り専用の鍵で life を読む。結果を5分間再利用するため、変更が画面に出るまで最大5分ほどかかる。
+
+2026-12-29より前は、欲しいものと料理をFirestoreに保存していた。元のデータと `firestore.rules` の許可は残しているが、画面からは読み書きしない。
 
 ## 使用技術
 
 - React 19 / TypeScript / Vite
 - Tailwind CSS
-- Firebase (Authentication / Firestore)
+- Firebase Authentication
 
 ## 開発
 
