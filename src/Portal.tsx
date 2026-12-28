@@ -1,23 +1,23 @@
 import { LogOut, ShoppingBag, BookOpen, ChefHat, NotebookPen } from 'lucide-react';
-import { signOut } from 'firebase/auth';
-import { auth } from './firebase';
+import { disconnect } from './session';
 
 interface Props {
   onOpenWishlist: () => void;
   onOpenRecipes: () => void;
   onOpenBooks: () => void;
+  onOpenMigration: () => void;
 }
 
-export default function Portal({ onOpenWishlist, onOpenRecipes, onOpenBooks }: Props) {
+export default function Portal({ onOpenWishlist, onOpenRecipes, onOpenBooks, onOpenMigration }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-white to-slate-50">
       <header className="bg-white/80 backdrop-blur-sm border-b border-indigo-100/60 sticky top-0 z-40">
         <div className="max-w-2xl mx-auto px-5 py-4 flex items-center justify-between">
           <h1 className="text-lg font-bold tracking-tight text-indigo-900">✦ マイポータル</h1>
           <button
-            onClick={() => signOut(auth)}
+            onClick={() => { if (confirm('この端末のGitHub接続を解除しますか？')) disconnect(); }}
             className="text-slate-400 hover:text-indigo-700 transition-colors"
-            aria-label="ログアウト"
+            aria-label="GitHub接続を解除"
           >
             <LogOut size={18} />
           </button>
@@ -73,6 +73,10 @@ export default function Portal({ onOpenWishlist, onOpenRecipes, onOpenBooks }: P
             <p className="text-xs text-slate-400 mt-0.5">近日公開</p>
           </span>
         </div>
+
+        <button type="button" onClick={onOpenMigration} className="block mx-auto pt-4 text-xs text-slate-500 underline">
+          Firebaseから移行（初回のみ）
+        </button>
       </main>
     </div>
   );

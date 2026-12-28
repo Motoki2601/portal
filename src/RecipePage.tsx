@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { User } from 'firebase/auth';
-import { subscribeRecipes, saveRecipes } from './storage';
+import { recipeStorage } from './storage';
 import type { RecipeItem, RecipeSortKey } from './types';
 import { useCollection } from './hooks/useCollection';
 import CollectionPage from './components/CollectionPage';
@@ -9,12 +8,11 @@ import RecipeModal from './components/RecipeModal';
 import RecipeFilterBar from './components/RecipeFilterBar';
 
 interface Props {
-  user: User;
   onBack: () => void;
 }
 
-export default function RecipePage({ user, onBack }: Props) {
-  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<RecipeItem>(user.uid, subscribeRecipes, saveRecipes);
+export default function RecipePage({ onBack }: Props) {
+  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<RecipeItem>(recipeStorage);
   const [editItem, setEditItem] = useState<RecipeItem | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');

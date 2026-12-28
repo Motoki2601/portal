@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { User } from 'firebase/auth';
-import { subscribeBooks, saveBooks } from './storage';
+import { bookStorage } from './storage';
 import type { BookItem, BookSortKey, BookStatus } from './types';
 import { useCollection } from './hooks/useCollection';
 import CollectionPage from './components/CollectionPage';
@@ -9,13 +8,12 @@ import BookModal from './components/BookModal';
 import BookFilterBar from './components/BookFilterBar';
 
 interface Props {
-  user: User;
   onBack: () => void;
   onOpenReadingShelf: () => void;
 }
 
-export default function BooksPage({ user, onBack, onOpenReadingShelf }: Props) {
-  const { items, upsert, remove, saveError, ready, loadError } = useCollection<BookItem>(user.uid, subscribeBooks, saveBooks);
+export default function BooksPage({ onBack, onOpenReadingShelf }: Props) {
+  const { items, upsert, remove, saveError, ready, loadError } = useCollection<BookItem>(bookStorage);
   const [editItem, setEditItem] = useState<BookItem | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');

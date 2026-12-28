@@ -44,7 +44,7 @@ export default function CollectionPage({
         style={{ paddingBottom: 'calc(7rem + env(safe-area-inset-bottom))' }}
       >
         {!ready && <p role={loadError ? 'alert' : 'status'} className="text-center text-sm text-slate-500 py-4">
-          {loadError ? 'リストを取得できませんでした。再読み込みしてください。' : 'サーバーからリストを読み込み中です。通信状況を確認してください。'}
+          {loadError ? 'リストを取得できませんでした。再読み込みしてください。' : 'GitHubからリストを読み込み中です。'}
         </p>}
         {/* フィルタバー */}
         {totalCount > 0 && filterBar}

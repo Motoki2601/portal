@@ -1,31 +1,38 @@
-import { useState, useEffect, useRef } from 'react';
-import { canMutateCollection, type BaseItem, type CollectionOperation, type CollectionSnapshot } from '../collectionOperations';
+import { useState, useEffect } from 'react';
+import type { BaseItem, CollectionOperation } from '../collectionOperations';
+import type { CollectionStorage } from '../collectionStorage';
 
 const nextId = () => crypto.randomUUID();
 
-export function useCollection<T extends BaseItem>(
-  uid: string,
-  subscribe: (uid: string, onChange: (snapshot: CollectionSnapshot<T>) => void, onError: () => void) => () => void,
-  save: (uid: string, operation: CollectionOperation<T>) => Promise<void>,
-) {
-  const [snapshot, setSnapshot] = useState({ uid, items: [] as T[], ready: false, error: false });
-  const session = useRef({ uid, ready: false, error: false });
+export function useCollection<T extends BaseItem>(storage: CollectionStorage<T>) {
+  const [items, setItems] = useState<T[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [saveError, setSaveError] = useState(false);
 
+  // Returning to the app or regaining the network picks up changes made elsewhere.
   useEffect(() => {
     let active = true;
-    session.current = { uid, ready: false, error: false };
-    const unsubscribe = subscribe(uid, next => {
-      if (!active) return;
-      session.current = { uid, ready: next.ready, error: false };
-      setSnapshot({ uid, ...next, error: false });
-    }, () => {
-      if (!active) return;
-      session.current = { uid, ready: false, error: true };
-      setSnapshot(previous => ({ ...previous, uid, ready: false, error: true }));
-    });
-    return () => { active = false; session.current.ready = false; unsubscribe(); };
-  }, [uid, subscribe]);
+    const refresh = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const next = await storage.load();
+        if (!active) return;
+        setItems(next);
+        setStatus('ready');
+      } catch {
+        // Keep an already shown list: saving always starts from the latest file.
+        if (active) setStatus(previous => previous === 'ready' ? previous : 'error');
+      }
+    };
+    void refresh();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [storage]);
 
   useEffect(() => {
     if (!saveError) return;
@@ -33,14 +40,13 @@ export function useCollection<T extends BaseItem>(
     return () => clearTimeout(timer);
   }, [saveError]);
 
-  const items = snapshot.uid === uid ? snapshot.items : [];
   const persist = async (operation: CollectionOperation<T>): Promise<boolean> => {
-    if (!canMutateCollection(session.current, uid)) {
+    if (status !== 'ready') {
       setSaveError(true);
       return false;
     }
     try {
-      await save(uid, operation);
+      setItems(await storage.save(operation));
       setSaveError(false);
       return true;
     } catch {
@@ -65,7 +71,5 @@ export function useCollection<T extends BaseItem>(
     void persist({ kind: 'update', id, patch, updatedAt: new Date().toISOString() });
   };
 
-  return { items, upsert, remove, update, saveError,
-    ready: snapshot.uid === uid && snapshot.ready && !snapshot.error,
-    loadError: snapshot.uid === uid && snapshot.error };
+  return { items, upsert, remove, update, saveError, ready: status === 'ready', loadError: status === 'error' };
 }

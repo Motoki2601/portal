@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ChangeEvent } from 'react';
-import type { User } from 'firebase/auth';
-import { auth } from './firebase';
+import { github } from './session';
 import { ArrowLeft } from 'lucide-react';
 import { parseReadingLog, type ReadingBook } from './readingLog';
 
@@ -11,7 +10,7 @@ function searchText(value: string) {
   return value.normalize('NFKC').toLocaleLowerCase('ja').trim();
 }
 
-export default function ReadingShelf({ onBack, user }: { onBack: () => void; user: User }) {
+export default function ReadingShelf({ onBack }: { onBack: () => void }) {
   const fileInput = useId();
   const [books, setBooks] = useState<ReadingBook[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -21,29 +20,23 @@ export default function ReadingShelf({ onBack, user }: { onBack: () => void; use
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
     async function loadLife() {
       setLoading(true);
       try {
-        const token = await user.getIdToken();
-        if (auth.currentUser?.uid !== user.uid) throw Error();
-        const response = await fetch('https://portal-commerce-api-3pcdbakkqa-an.a.run.app/life/reading', {
-          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: 'omit', redirect: 'error',
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
-        });
-        if (!response.ok || auth.currentUser?.uid !== user.uid) throw Error();
-        const result = await response.json() as { content: string };
-        const nextBooks = parseReadingLog(result.content);
-        if (!controller.signal.aborted && auth.currentUser?.uid === user.uid) setBooks(nextBooks);
+        const file = await github.read('notes/reading_log.md');
+        if (!file) throw new Error('Reading log not found');
+        const nextBooks = parseReadingLog(file.text);
+        if (active) setBooks(nextBooks);
       } catch {
-        if (!controller.signal.aborted) setError('Lifeから取得できませんでした。時間をおいて再度開くか、ファイルを選択してください。');
+        if (active) setError('Lifeから取得できませんでした。時間をおいて再度開くか、ファイルを選択してください。');
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (active) setLoading(false);
       }
     }
     void loadLife();
-    return () => controller.abort();
-  }, [user]);
+    return () => { active = false; };
+  }, []);
 
   const finished = useMemo(() => books?.filter(book => book.status === '読み終わった') ?? [], [books]);
   const wishlist = useMemo(() => books?.filter(book => book.status === '読みたい') ?? [], [books]);

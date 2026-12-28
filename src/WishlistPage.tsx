@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { User } from 'firebase/auth';
-import { subscribeItems, saveItems } from './storage';
+import { wishlistStorage } from './storage';
 import type { WishItem, SortKey } from './types';
 import { useCollection } from './hooks/useCollection';
 import CollectionPage from './components/CollectionPage';
@@ -9,12 +8,11 @@ import ItemModal from './components/ItemModal';
 import FilterBar from './components/FilterBar';
 
 interface Props {
-  user: User;
   onBack: () => void;
 }
 
-export default function WishlistPage({ user, onBack }: Props) {
-  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<WishItem>(user.uid, subscribeItems, saveItems);
+export default function WishlistPage({ onBack }: Props) {
+  const { items, upsert, remove, update, saveError, ready, loadError } = useCollection<WishItem>(wishlistStorage);
   const [editItem, setEditItem] = useState<WishItem | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedTag, setSelectedTag] = useState('');
