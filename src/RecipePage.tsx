@@ -78,7 +78,7 @@ export default function RecipePage({ user }: Props) {
         <RecipeModal key={editItem?.id ?? 'new'} item={editItem} onSave={handleSave} onClose={closeModal} />
       )}
     >
-      <div className="grid items-start gap-3 md:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => (
           <RecipeCard
             key={item.id}

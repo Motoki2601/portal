@@ -38,10 +38,10 @@ function EventList({ events }: { events: Row[] }) {
     <ul className="space-y-2.5">
       {events.map((event, index) => (
         <li key={index} className="flex gap-3 leading-snug">
-          <span className="w-24 shrink-0 text-sm leading-[inherit] tabular-nums opacity-80">{event.when}</span>
+          <span className="w-24 shrink-0 text-sm leading-[inherit] text-muted tabular-nums">{event.when}</span>
           <span className="min-w-0 wrap-anywhere">
             {event.title}
-            {event.period && <span className="mt-0.5 block text-xs tabular-nums opacity-80">{event.period}</span>}
+            {event.period && <span className="mt-0.5 block text-xs text-muted tabular-nums">{event.period}</span>}
           </span>
         </li>
       ))}
@@ -66,10 +66,10 @@ export default function Schedule({ user }: { user: User }) {
 
   return (
     <section aria-labelledby="schedule" className="panel overflow-hidden">
-      <div className="bg-tone px-6 pt-5 pb-6 text-on-tone sm:px-7">
+      <div className="px-5 pt-5 pb-6 sm:px-6">
         <h2 id="schedule" className="font-bold">今週の予定</h2>
         <p className="mt-1 flex items-end gap-3">
-          <span className="text-7xl leading-none font-bold tracking-tighter tabular-nums">{dayNumber(today)}</span>
+          <span className="text-7xl leading-none font-bold tracking-tight text-accent tabular-nums">{dayNumber(today)}</span>
           <span className="pb-1 text-lg leading-tight">{part(today, { month: 'long' })}<br />{part(today, { weekday: 'long' })}</span>
         </p>
         <div className="mt-5">
@@ -85,7 +85,7 @@ export default function Schedule({ user }: { user: User }) {
       </div>
 
       {later.length > 0 && (
-        <ul className="divide-y divide-line px-6 sm:px-7">
+        <ul className="mx-5 divide-y divide-line border-t border-line sm:mx-6">
           {later.map(([day, events]) => (
             <li key={day} className="flex gap-4 py-4">
               <h3 className="sr-only">{day === tomorrow ? '明日' : dateLabel(day)}</h3>
@@ -99,7 +99,7 @@ export default function Schedule({ user }: { user: User }) {
         </ul>
       )}
       {data && (
-        <p className="px-6 py-3 text-xs text-muted sm:px-7">
+        <p className="px-5 pb-4 text-xs text-muted sm:px-6">
           {data.truncated && '件数が多いため一部だけ表示しています。'}{time(data.fetchedAt)} 取得
         </p>
       )}

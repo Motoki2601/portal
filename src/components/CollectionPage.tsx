@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Plus, AlertTriangle } from 'lucide-react';
-import PageBand from './PageBand';
+import PageHeading from './PageHeading';
 
 interface Props {
   title: string;
@@ -22,11 +22,11 @@ export default function CollectionPage({
 }: Props) {
   return (
     <div className="space-y-4 max-sm:pb-16">
-      <PageBand
+      <PageHeading
         title={title}
         detail={ready && <>{itemCount}件{summary && <span className="ml-4 font-bold">{summary}</span>}</>}
         action={
-          <button type="button" onClick={onAdd} disabled={!ready} className="btn bg-white text-ink hover:bg-tone-soft max-sm:hidden">
+          <button type="button" onClick={onAdd} disabled={!ready} className="btn btn-solid max-sm:hidden">
             <Plus size={18} aria-hidden="true" />追加
           </button>
         }
@@ -51,14 +51,14 @@ export default function CollectionPage({
         type="button"
         onClick={onAdd}
         disabled={!ready}
-        className="btn btn-tone fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 min-h-14 rounded-2xl px-6 text-base shadow-lg shadow-ink/25 sm:hidden"
+        className="btn btn-solid fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 min-h-14 px-6 shadow-[0_2px_8px_1px_rgb(0_0_0/0.1),0_1px_5px_rgb(0_0_0/0.3)] sm:hidden"
       >
         <Plus size={20} aria-hidden="true" />追加
       </button>
 
       {saveError && (
         <div role="alert" className="fixed inset-x-0 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-60 flex justify-center px-4 sm:bottom-6">
-          <p className="flex items-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm text-white shadow-lg">
+          <p className="flex items-center gap-2 rounded-lg bg-ink px-4 py-3 text-sm text-white shadow-lg">
             <AlertTriangle size={18} className="shrink-0" aria-hidden="true" />
             保存できませんでした。通信状況や他の端末での変更を確認してください
           </p>

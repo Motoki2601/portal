@@ -44,9 +44,9 @@ export default function App() {
 
   if (!user) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-tone px-6 text-on-tone">
-        <h1 className="text-3xl font-bold tracking-tight"><span aria-hidden="true">✦ </span>マイポータル</h1>
-        <button type="button" onClick={() => signInWithPopup(auth, googleProvider)} className="btn bg-white px-7 text-tone-deep hover:bg-tone-soft">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-8 px-6">
+        <h1 className="text-[1.75rem] font-bold">マイポータル</h1>
+        <button type="button" onClick={() => signInWithPopup(auth, googleProvider)} className="btn btn-solid px-8">
           Googleでログイン
         </button>
       </main>

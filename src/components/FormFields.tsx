@@ -4,8 +4,8 @@ import { Plus, Star, X } from 'lucide-react';
 export function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-bold">
-        {label}{required && <span className="ml-2 font-medium text-tone-deep">必須</span>}
+      <span className="mb-1.5 block font-bold">
+        {label}{required && <span className="ml-2 font-normal text-muted">必須</span>}
       </span>
       {children}
     </label>
@@ -24,7 +24,7 @@ export function TagField({ tags, onChange }: { tags: string[]; onChange: (tags: 
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-bold">タグ</label>
+      <label htmlFor={id} className="mb-1.5 block font-bold">タグ</label>
       <div className="flex gap-2">
         <input
           id={id}
@@ -39,14 +39,14 @@ export function TagField({ tags, onChange }: { tags: string[]; onChange: (tags: 
           placeholder="入力してEnter"
           className="field"
         />
-        <button type="button" onClick={add} className="btn btn-quiet px-3.5" aria-label="タグを追加"><Plus size={18} /></button>
+        <button type="button" onClick={add} className="btn btn-outline min-w-12 px-3" aria-label="タグを追加"><Plus size={18} /></button>
       </div>
       {tags.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-2">
           {tags.map(t => (
             <li key={t}>
               <button type="button" onClick={() => onChange(tags.filter(x => x !== t))} aria-label={`タグ ${t} を外す`}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg bg-tone-soft px-3 text-sm text-tone-deep hover:line-through">
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-edge px-3 text-sm hover:bg-subtle">
                 {t}<X size={14} aria-hidden="true" />
               </button>
             </li>
@@ -60,12 +60,12 @@ export function TagField({ tags, onChange }: { tags: string[]; onChange: (tags: 
 export function RankField({ label, value, onChange }: { label: string; value: number; onChange: (rank: number) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-bold">{label}</legend>
+      <legend className="mb-1 font-bold">{label}</legend>
       <div className="-ml-2 flex">
         {[1, 2, 3, 4, 5].map(n => (
           <button key={n} type="button" onClick={() => onChange(n)} aria-label={`${label} ${n}`} aria-pressed={value === n}
-            className="flex size-11 items-center justify-center rounded-xl hover:bg-tone-soft">
-            <Star size={26} aria-hidden="true" className={n <= value ? 'fill-current text-tone-deep' : 'text-muted/50'} />
+            className="flex size-11 items-center justify-center rounded-lg hover:bg-subtle">
+            <Star size={26} aria-hidden="true" className={n <= value ? 'fill-current text-accent' : 'text-[#949494]'} />
           </button>
         ))}
       </div>
@@ -75,8 +75,8 @@ export function RankField({ label, value, onChange }: { label: string; value: nu
 
 export function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="size-5 accent-tone-deep" />
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="check" />
       {label}
     </label>
   );
