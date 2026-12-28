@@ -2,24 +2,20 @@ import test, { after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, deferred, mount, startVite } from './render.mjs';
 
-const bus = globalThis.portalTest = { auth: null, lists: [] };
+const bus = globalThis.portalTest = { auth: null };
 const vite = await startVite({
   './firebase': 'export const auth = {}; export const googleProvider = {};',
   'firebase/auth': `export const onAuthStateChanged = (auth, next) => { globalThis.portalTest.auth = next; return () => {}; };
     export const signInWithPopup = () => {}; export const signOut = () => {};`,
-  './storage': `const subscribe = (uid, change, error) => { globalThis.portalTest.lists.push({ uid, change, error }); return () => {}; };
-    export const subscribeItems = subscribe, subscribeRecipes = subscribe;
-    export const saveItems = async () => {}, saveRecipes = async () => {};`,
 });
 after(() => vite.close());
 
 const { useApi } = await vite.load('/src/useApi.ts');
-const { useCollection } = await vite.load('/src/hooks/useCollection.ts');
 const { default: App } = await vite.load('/src/App.tsx');
 
 const user = uid => ({ uid, getIdToken: async () => uid });
 const realFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = realFetch; bus.lists = []; });
+afterEach(() => { globalThis.fetch = realFetch; });
 
 // Requests stay open until the test answers them, even after the page aborts them.
 function holdRequests() {
@@ -105,48 +101,6 @@ test('API: a new User object of the same UID refetches but keeps showing its own
   assert(view.renders.every(render => render.data === 'data of A'));
 });
 
-const item = (id, name = id) => ({ id, name, tags: [], rank: 1, price: 0, url: '', memo: '', purchased: false, createdAt: 'v1', updatedAt: 'v1' });
-
-function listOf(t) {
-  const sources = [], saved = [];
-  const subscribe = (uid, change, error) => { sources.push({ uid, change, error }); return () => {}; };
-  const save = async (uid, operation) => { saved.push([uid, operation.kind]); };
-  const view = recordHook(props => useCollection(props.uid, subscribe, save));
-  t.after(view.unmount);
-  return { sources, saved, view };
-}
-
-test('list: a first subscription error of B shows no items of A and blocks saving', async t => {
-  const { sources, saved, view } = listOf(t);
-  await view.render({ uid: 'A' });
-  await act(async () => sources[0].change({ items: [item('a')], ready: true }));
-  assert.equal(view.last().items.length, 1);
-  view.renders.length = 0;
-  await view.render({ uid: 'B' });
-  await act(async () => sources[1].error());
-  assert(view.renders.every(render => render.items.length === 0));
-  assert.equal(view.last().loadError, true);
-  assert.equal(view.last().ready, false);
-  await act(async () => assert.equal(await view.last().upsert({ name: 'new' }, null), false));
-  assert.deepEqual(saved, []);
-  await act(async () => sources[0].change({ items: [item('a')], ready: true }));
-  assert.deepEqual(view.last().items, []);
-  await act(async () => sources[1].change({ items: [item('b')], ready: true }));
-  assert.deepEqual(view.last().items.map(i => i.id), ['b']);
-  await act(async () => assert.equal(await view.last().upsert({ name: 'new' }, null), true));
-  assert.deepEqual(saved, [['B', 'add']]);
-});
-
-test('list: an error for the same UID keeps its own items but blocks saving', async t => {
-  const { sources, view } = listOf(t);
-  await view.render({ uid: 'A' });
-  await act(async () => sources[0].change({ items: [item('a')], ready: true }));
-  await act(async () => sources[0].error());
-  assert.deepEqual(view.last().items.map(i => i.id), ['a']);
-  assert.equal(view.last().ready, false);
-  await act(async () => assert.equal(await view.last().upsert({ name: 'new' }, null), false));
-});
-
 test('app: the lists of A disappear when the account switches to B', async t => {
   for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['料理', '/life/recipes']]) {
     const requests = holdRequests();
@@ -155,7 +109,7 @@ test('app: the lists of A disappear when the account switches to B', async t => 
     await view.render({});
     await act(async () => bus.auth(user('A')));
     await act(async () => [...view.container.querySelectorAll('nav button')].find(b => b.textContent === menu).click());
-    await requests.find(request => request.path === path).succeed({ items: [{ ...item('a', 'gift of A'), ingredients: '', cooked: false }] });
+    await requests.find(request => request.path === path).succeed({ items: [{ id: 'a', name: 'gift of A', tags: [], rank: 1, price: 0, url: '', memo: '', ingredients: '', purchased: false, cooked: false, createdAt: 'v1', updatedAt: 'v1' }] });
     assert(view.text().includes('gift of A'));
     await act(async () => bus.auth(user('B')));
     assert(!view.text().includes('gift of A'));
