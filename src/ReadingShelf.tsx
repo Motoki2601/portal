@@ -110,7 +110,7 @@ export default function ReadingShelf({ onBack, user }: { onBack: () => void; use
 
         {books === null ? (
           <p className="mt-6 rounded-lg border border-neutral-200 bg-white px-5 py-6 leading-relaxed text-neutral-700">
-            Gitからダウンロードした <code className="text-sm font-medium">reading_log.md</code> を選ぶと、本がここに並びます。
+            {loading ? 'Lifeの読書記録を読み込んでいます。' : error ? '自動取得できませんでした。ページを再読み込みしてお試しください。' : 'Lifeから読書記録を取得します。'}
           </p>
         ) : (
           <>
