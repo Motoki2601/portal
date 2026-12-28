@@ -1,0 +1,157 @@
+import test, { after, afterEach, beforeEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { act, mount, startVite } from './render.mjs';
+
+const vite = await startVite();
+after(() => vite.close());
+const { default: Schedule } = await vite.load('/src/Schedule.tsx');
+const { default: Supplies } = await vite.load('/src/Supplies.tsx');
+
+const realFetch = globalThis.fetch;
+const realZone = process.env.TZ;
+let visibility = 'visible';
+Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+const HOUR = 3600000;
+const at = text => Date.parse(`${text}+09:00`);
+const start = text => mock.timers.enable({ apis: ['Date', 'setTimeout'], now: at(text) });
+const pass = ms => act(async () => mock.timers.tick(ms));
+const show = state => act(async () => { visibility = state; document.dispatchEvent(new window.Event('visibilitychange')); });
+
+beforeEach(() => { visibility = 'visible'; });
+afterEach(() => {
+  mock.timers.reset();
+  globalThis.fetch = realFetch;
+  if (realZone === undefined) delete process.env.TZ; else process.env.TZ = realZone;
+});
+
+// Answers like the server does: the calendar with its own clock, supplies with the days left today.
+function serve(events = []) {
+  const api = { calls: [], down: false, events };
+  globalThis.fetch = async url => {
+    const path = new URL(url).pathname;
+    api.calls.push(path);
+    if (api.down) return new Response('', { status: 503 });
+    const now = new Date();
+    const today = new Date(now.getTime() + 9 * HOUR).toISOString().slice(0, 10);
+    return new Response(JSON.stringify(path === '/calendar/events'
+      ? { fetchedAt: now.toISOString(), truncated: false, events: api.events }
+      : { estimatedOn: '2026-12-28', items: [{ name: '洗剤', date: '2026-12-31', daysLeft: (Date.parse('2026-12-31') - Date.parse(today)) / (24 * HOUR), confidence: 'high' }] }));
+  };
+  return api;
+}
+
+const user = { uid: 'A', getIdToken: async () => 'A' };
+async function open(t, Component) {
+  const view = mount(Component);
+  t.after(view.unmount);
+  await view.render({ user });
+  // { heading: [[time, title and period], ...] }
+  view.days = () => Object.fromEntries([...view.container.querySelectorAll('h3')].map(heading => [heading.textContent,
+    [...heading.parentElement.querySelectorAll('li')].map(row => [...row.children].map(cell => cell.textContent))]));
+  return view;
+}
+
+const allDay = (title, from, until) => ({ title, allDay: true, start: from, end: until });
+const timed = (title, from, until) => ({ title, allDay: false, start: `${from}:00+09:00`, end: `${until}:00+09:00` });
+
+for (const zone of ['Asia/Tokyo', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
+  test(`${zone}: periods over several days are explicit and one-day events stay short`, async t => {
+    process.env.TZ = zone;
+    start('2026-12-28T10:00:00');
+    serve([
+      allDay('旅行', '2026-12-28', '2026-12-31'), allDay('祝日', '2026-12-29', '2026-12-30'),
+      timed('夜勤', '2026-12-28T23:00', '2026-12-29T06:00'), timed('会食', '2026-12-28T22:00', '2026-12-29T00:00'),
+      timed('会議', '2026-12-29T10:00', '2026-12-29T11:00'), timed('保守', '2026-12-29T22:00', '2026-12-31T00:00'),
+      timed('締切', '2026-12-30T00:00', '2026-12-30T00:00'),
+    ]);
+    const view = await open(t, Schedule);
+    const days = view.days();
+    assert.deepEqual(Object.keys(days), ['今日', '明日', '12/30(水)']);
+    assert.deepEqual(days, {
+      今日: [
+        ['終日', '旅行12/28(月)〜12/30(水)'],
+        ['23:00–', '夜勤12/28(月) 23:00〜12/29(火) 06:00'],
+        ['22:00–24:00', '会食'],
+      ],
+      明日: [['終日', '祝日'], ['10:00–11:00', '会議'], ['22:00–', '保守12/29(火) 22:00〜12/30(水) 24:00']],
+      '12/30(水)': [['00:00–00:00', '締切']],
+    });
+  });
+
+  test(`${zone}: events that began before today are listed under today with their period`, async t => {
+    process.env.TZ = zone;
+    start('2026-12-29T05:00:00');
+    serve([
+      allDay('旅行', '2026-12-28', '2026-12-31'), timed('夜勤', '2026-12-28T23:00', '2026-12-29T06:00'),
+      timed('合宿', '2026-12-28T09:00', '2026-12-30T12:00'),
+    ]);
+    const view = await open(t, Schedule);
+    assert.deepEqual(view.days(), { 今日: [
+      ['終日', '旅行12/28(月)〜12/30(水)'],
+      ['–06:00', '夜勤12/28(月) 23:00〜12/29(火) 06:00'],
+      ['継続中', '合宿12/28(月) 09:00〜12/30(水) 12:00'],
+    ] });
+  });
+
+  test(`${zone}: an open page asks once for the new day at midnight in Japan`, async t => {
+    process.env.TZ = zone;
+    start('2026-12-28T23:58:00');
+    const api = serve([allDay('祝日', '2026-12-29', '2026-12-30')]);
+    const schedule = await open(t, Schedule), supplies = await open(t, Supplies);
+    assert.deepEqual(Object.keys(schedule.days()), ['明日']);
+    assert(supplies.text().includes('あと3日'));
+    await pass(119999);
+    assert.equal(api.calls.length, 2);
+    await pass(1);
+    assert.deepEqual(api.calls.slice(2).sort(), ['/calendar/events', '/life/supplies']);
+    assert.deepEqual(Object.keys(schedule.days()), ['今日']);
+    assert(supplies.text().includes('あと2日'));
+    await show('visible');
+    await pass(HOUR);
+    assert.equal(api.calls.length, 4);
+  });
+}
+
+test('returning on the same day does not ask again', async t => {
+  start('2026-12-28T10:00:00');
+  const api = serve();
+  await open(t, Schedule);
+  await show('hidden');
+  await pass(3 * HOUR);
+  await show('visible');
+  assert.equal(api.calls.length, 1);
+});
+
+test('a hidden page waits, and returning on the next day asks exactly once', async t => {
+  start('2026-12-28T22:00:00');
+  const api = serve();
+  const view = await open(t, Supplies);
+  await show('hidden');
+  await pass(10 * HOUR);
+  assert.equal(api.calls.length, 1);
+  await show('visible');
+  await show('visible');
+  assert.equal(api.calls.length, 2);
+  assert(view.text().includes('あと2日'));
+});
+
+test('a computer that slept through midnight with the page visible notices within a minute', async t => {
+  start('2026-12-28T22:00:00');
+  const api = serve();
+  await open(t, Schedule);
+  mock.timers.setTime(at('2026-12-29T08:00:00')); // The clock moved on while timers were stopped.
+  await pass(60000);
+  assert.equal(api.calls.length, 2);
+});
+
+test('when the new day cannot be fetched, nothing of the old day remains', async t => {
+  start('2026-12-28T23:59:00');
+  const api = serve([timed('会議', '2026-12-28T10:00', '2026-12-28T11:00')]);
+  const schedule = await open(t, Schedule), supplies = await open(t, Supplies);
+  assert(schedule.text().includes('会議'));
+  api.down = true;
+  await pass(60000);
+  for (const view of [schedule, supplies]) assert(view.text().endsWith('取得できませんでした。'));
+  assert(!schedule.text().includes('会議'));
+  assert(!supplies.text().includes('洗剤'));
+});

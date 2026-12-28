@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
+import { useJapanDay } from './japanDay';
 
 const API = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app';
 
 export function useApi<T>(user: User, path: string) {
-  // A result belongs to the UID and path it was requested for. Comparing them while
-  // rendering keeps another user's result off the screen from the first render on.
-  const key = JSON.stringify([user.uid, path]);
+  // A result belongs to the UID, path and day in Japan it was requested for. Comparing them
+  // while rendering keeps another user's or yesterday's result off the screen from the first
+  // render on, and a new day requests the data again.
+  const key = JSON.stringify([user.uid, path, useJapanDay()]);
   const [result, setResult] = useState({ key, data: null as T | null, failed: false });
 
   useEffect(() => {
