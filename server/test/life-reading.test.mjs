@@ -293,13 +293,12 @@ test('lists require an authorized user, never accept a path, and do not mix', as
   }
 });
 
-test('insights returns known fields only, newest first, and rejects unusable entries', async () => {
-  const report = extra => ({ date: '2026-12-29', range: 'r', summary: 's', good: ['g'], friction: [], changes: [{ title: 't', status: '提案', detail: 'd' }], ...extra });
-  const git = fakeGit({ 'docs/insights.json': JSON.stringify([report({ date: '2026-12-22', secret: 'x' }), report()]) });
-  const source = createLifeSource('fixture', git.run);
-  assert.deepEqual(await createLifeInsightsReader(source)(), { items: [report(), report({ date: '2026-12-22' })] });
-  for (const broken of [{ date: '12/29' }, { summary: '' }, { good: [1] }, { changes: [{ title: 't', status: 'x', detail: 'd' }] }]) {
-    git.files = { 'docs/insights.json': JSON.stringify([report(broken)]) };
+test('insights passes the page on as it is and rejects anything that is not one', async () => {
+  const html = '<!doctype html>\n<p>sample</p>';
+  const git = fakeGit({ 'docs/insights.html': html });
+  assert.deepEqual(await createLifeInsightsReader(createLifeSource('fixture', git.run))(), { html });
+  for (const broken of [{}, { 'docs/insights.html': '' }, { 'docs/insights.html': '{}' }]) {
+    git.files = broken;
     await assert.rejects(createLifeInsightsReader(createLifeSource('fixture', git.run))());
   }
 });

@@ -12,7 +12,7 @@ const SUPPLIES = ['inventory/derived/estimates.json', 'inventory/master/items.js
 const UPDATES = 'docs/updates.json';
 const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
-const INSIGHTS = 'docs/insights.json';
+const INSIGHTS = 'docs/insights.html';
 const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS];
 
 // The repository, branch and files are fixed here; request input never reaches git.
@@ -172,18 +172,10 @@ export function createLifeRecipesReader(source) {
   return source && (() => source.read([RECIPES], text => parseList(text, RECIPE_FIELDS)));
 }
 
-const isNames = value => Array.isArray(value) && value.every(isName);
-
-// Only the known fields leave the server, and one unusable entry fails the whole read.
+// life builds this page from its own data. It is passed on whole and shown with scripts disabled.
 export function parseInsights(text) {
-  const entries = JSON.parse(text);
-  if (!Array.isArray(entries)) throw Error('insights.json must be an array');
-  return { items: entries.map(entry => {
-    const { date, range, summary, good, friction, changes } = entry ?? {};
-    if (![date, range, summary].every(isName) || !/^\d{4}-\d\d-\d\d$/.test(date) || !isNames(good) || !isNames(friction) || !Array.isArray(changes)
-      || !changes.every(change => isName(change?.title) && isName(change.detail) && ['反映', '提案'].includes(change.status))) throw Error('Unusable entry in insights.json');
-    return { date, range, summary, good, friction, changes: changes.map(({ title, status, detail }) => ({ title, status, detail })) };
-  }).sort((a, b) => b.date.localeCompare(a.date)) };
+  if (!text.startsWith('<!doctype html>')) throw Error('insights.html is not an HTML page');
+  return { html: text };
 }
 
 export function createLifeInsightsReader(source) {
