@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { ChartLine, ChevronRight, Sparkles } from 'lucide-react';
+import { Wallet, ChartLine, ChevronRight, Sparkles } from 'lucide-react';
 import Schedule from './Schedule';
 import Supplies from './Supplies';
 import type { Update, View } from './types';
@@ -35,6 +35,12 @@ export default function Portal({ user, onOpen }: { user: User; onOpen: (view: Vi
             className="panel group flex items-center gap-2 p-5 text-left text-accent hover:border-ink sm:px-6">
             <ChartLine size={20} className="max-sm:hidden" aria-hidden="true" />
             <span className="min-w-0 flex-1 leading-normal font-bold underline-offset-3 group-hover:underline">使い方の振り返り</span>
+            <ChevronRight size={18} aria-hidden="true" className="-mr-1 shrink-0" />
+          </button>
+          <button type="button" onClick={() => onOpen('expenses')}
+            className="panel group flex items-center gap-2 p-5 text-left text-accent hover:border-ink sm:px-6">
+            <Wallet size={20} className="max-sm:hidden" aria-hidden="true" />
+            <span className="min-w-0 flex-1 leading-normal font-bold underline-offset-3 group-hover:underline">家計レポート</span>
             <ChevronRight size={18} aria-hidden="true" className="-mr-1 shrink-0" />
           </button>
         </div>
