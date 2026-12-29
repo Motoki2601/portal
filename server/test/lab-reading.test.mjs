@@ -16,6 +16,15 @@ test('a record keeps known fields and needs a name', () => {
   assert.throws(() => parseRecord('2000-001', '- 種類：ジン'));
 });
 
+test('sections are read apart from the fields, and only https sources pass', () => {
+  const parsed = parseRecord('2000-001', `${record}- ひとこと説明：架空の説明\n\n## 言葉の意味\n- 味：架空の意味\n\n## ネットの情報\n- 架空の情報\n- 参考：[良い](https://example.com/a)、[だめ](http://example.com/b)、[だめ](javascript:alert)\n\n[一覧に戻る](README.md)\n`);
+  assert.equal(parsed.summary, '架空の説明');
+  assert.equal(parsed.taste, '');
+  assert.deepEqual(parsed.words, [{ term: '味', meaning: '架空の意味' }]);
+  assert.deepEqual(parsed.notes, ['架空の情報']);
+  assert.deepEqual(parsed.sources, [{ title: '良い', url: 'https://example.com/a' }]);
+});
+
 test('lab records and photos require the allowed user', async t => {
   assert.equal(createLabReader(''), null);
   const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), labReader: createLabReader('fixture', fakeGit) });

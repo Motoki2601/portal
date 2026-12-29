@@ -1,17 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { API, useApi } from './useApi';
 import PageHeading from './components/PageHeading';
 
+// The fields added later are optional: an older API does not send them.
 interface Drink {
   id: string; number: number; name: string; label: string; type: string; origin: string; ingredient: string; abv: string;
   taste: string; impression: string; again: string; date: string; shop: string; price: string; hasPhoto: boolean;
+  summary?: string; words?: { term: string; meaning: string }[]; notes?: string[]; sources?: { title: string; url: string }[];
 }
 
-const DETAILS: [keyof Drink, string][] = [
-  ['label', 'ラベル表記'], ['type', '種類'], ['origin', '産地'], ['ingredient', '原料'], ['abv', '度数'], ['taste', '味'],
-  ['impression', '感想'], ['again', 'また飲みたい'], ['date', '日付'], ['shop', 'お店'], ['price', '値段'],
-];
+const DETAILS = [
+  ['type', '種類'], ['origin', '産地'], ['ingredient', '原料'], ['abv', '度数'], ['label', 'ラベル表記'],
+  ['date', '日付'], ['shop', 'お店'], ['price', '値段'],
+] as const;
+
+const shortType = (type: string) => type.split('（')[0];
+
+function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="border-b border-line">
+      <summary className="min-h-12 cursor-pointer py-3 font-bold">{title}</summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
 
 // The photo needs the login token, so it cannot be an ordinary image address.
 function Photo({ user, drink }: { user: User; drink: Drink }) {
@@ -64,18 +77,51 @@ export default function AlcoholPage({ user }: { user: User }) {
   const drink = data?.items.find(item => item.id === selected);
 
   if (drink) {
+    const details = DETAILS.filter(([key]) => drink[key]);
+    const words = drink.words ?? [];
+    const notes = drink.notes ?? [];
+    const sources = drink.sources ?? [];
     return (
       <div className="space-y-4">
         <button type="button" onClick={() => history.back()} className="btn btn-outline mt-4">一覧に戻る</button>
-        <PageHeading title={drink.name} />
-        <dl className="grid grid-cols-[7em_1fr] gap-y-1">
-          {DETAILS.map(([key, label]) => (
-            <div key={key} className="contents">
-              <dt className="text-muted">{label}</dt>
-              <dd className="wrap-anywhere">{drink[key] || '－'}</dd>
-            </div>
-          ))}
-        </dl>
+        <PageHeading title={drink.name} detail={drink.again && <>また飲みたい {drink.again}</>} />
+        {drink.summary && <p className="panel px-4 py-3 text-lg">{drink.summary}</p>}
+        {(drink.impression || drink.taste) && (
+          <section>
+            <h2 className="font-bold">自分の感想</h2>
+            {drink.impression && <p className="wrap-anywhere">{drink.impression}</p>}
+            {drink.taste && <p className="wrap-anywhere">{drink.taste}</p>}
+          </section>
+        )}
+        <div>
+          {words.length > 0 && (
+            <Section title="言葉の意味">
+              <ul className="space-y-1">{words.map(({ term, meaning }) => <li key={term}><b>{term}</b>：{meaning}</li>)}</ul>
+            </Section>
+          )}
+          {details.length > 0 && (
+            <Section title="基本情報" open>
+              <dl className="grid grid-cols-[6em_1fr] gap-y-1">
+                {details.map(([key, label]) => (
+                  <div key={key} className="contents">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="wrap-anywhere">{drink[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
+          {(notes.length > 0 || sources.length > 0) && (
+            <Section title="ネットの情報">
+              <ul className="list-disc space-y-1 pl-5">{notes.map(note => <li key={note} className="wrap-anywhere">{note}</li>)}</ul>
+              {sources.length > 0 && (
+                <p className="mt-2 text-sm">参考：{sources.map(({ title, url }) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 inline-block py-2 text-accent underline">{title}</a>
+                ))}</p>
+              )}
+            </Section>
+          )}
+        </div>
         {drink.hasPhoto && <Photo key={drink.id} user={user} drink={drink} />}
       </div>
     );
@@ -91,24 +137,23 @@ export default function AlcoholPage({ user }: { user: User }) {
       ) : data.items.length === 0 ? (
         <p className="panel px-6 py-14 text-center">まだ何もありません。追加は会話で伝えてください。</p>
       ) : (
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pr-2 whitespace-nowrap">#</th>
-              <th scope="col" className="py-2 pr-2 whitespace-nowrap">評価</th>
-              <th scope="col" className="py-2 pr-2 whitespace-nowrap">名前</th>
-              <th scope="col" className="py-2">種類</th>
+            <tr className="border-b border-line text-sm">
+              <th scope="col" className="py-2 pr-3">#</th>
+              <th scope="col" className="py-2 pr-2">名前</th>
+              <th scope="col" className="py-2 whitespace-nowrap">評価</th>
             </tr>
           </thead>
           <tbody>
             {data.items.map(item => (
-              <tr key={item.id} className="border-b border-line">
-                <td className="pr-2 tabular-nums">{item.number}</td>
-                <td className="pr-2">{item.again || '－'}</td>
-                <td className="pr-2">
-                  <button type="button" onClick={() => open(item.id)} className="min-h-12 text-left text-accent underline underline-offset-3">{item.name}</button>
+              <tr key={item.id} className="border-b border-line align-top">
+                <td className="py-3 pr-3 tabular-nums">{item.number}</td>
+                <td className="py-1 pr-2">
+                  <button type="button" onClick={() => open(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3">{item.name}</button>
+                  <p className="pb-2 text-sm text-muted">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
                 </td>
-                <td>{item.type}</td>
+                <td className="py-3">{item.again || '－'}</td>
               </tr>
             ))}
           </tbody>

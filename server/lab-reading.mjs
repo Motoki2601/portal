@@ -11,18 +11,32 @@ const RECORDS = 'alcohols/records';
 const REUSE_MS = 5 * 60000;
 
 const FIELDS = {
-  'ラベル表記': 'label', '種類': 'type', '産地': 'origin', '原料': 'ingredient', '度数': 'abv', '味': 'taste',
+  'ひとこと説明': 'summary', 'ラベル表記': 'label', '種類': 'type', '産地': 'origin', '原料': 'ingredient', '度数': 'abv', '味': 'taste',
   '感想': 'impression', 'また飲みたい': 'again', '日付': 'date', 'お店': 'shop', '値段': 'price',
 };
 
+// Fields come before the first "## " heading, so a term explained below can share a field's name.
 export function parseRecord(id, text) {
   const lines = text.split(/\r?\n/);
   const name = lines[0].startsWith('# ') ? lines[0].slice(2).trim() : '';
   if (!name) throw Error(`Unusable record ${id}`);
-  const record = { id, number: Number(id.slice(5)), name, ...Object.fromEntries(Object.values(FIELDS).map(key => [key, ''])) };
+  const record = { id, number: Number(id.slice(5)), name, ...Object.fromEntries(Object.values(FIELDS).map(key => [key, ''])), words: [], notes: [], sources: [] };
+  let section = '';
   for (const line of lines) {
+    if (line.startsWith('## ')) { section = line.slice(3).trim(); continue; }
     const found = /^- ([^：]+)：(.*)$/.exec(line);
-    if (found && Object.hasOwn(FIELDS, found[1])) record[FIELDS[found[1]]] = found[2].trim();
+    if (!section) {
+      if (found && Object.hasOwn(FIELDS, found[1])) record[FIELDS[found[1]]] = found[2].trim();
+    } else if (section === '言葉の意味') {
+      if (found) record.words.push({ term: found[1].trim(), meaning: found[2].trim() });
+    } else if (section === 'ネットの情報') {
+      // The page links to these, so nothing but https may pass.
+      if (found?.[1] === '参考') {
+        for (const [, title, url] of found[2].matchAll(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g)) {
+          if (URL.canParse(url)) record.sources.push({ title, url });
+        }
+      } else if (line.startsWith('- ')) record.notes.push(line.slice(2).trim());
+    }
   }
   return record;
 }
