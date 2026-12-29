@@ -7,52 +7,75 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
 
-// The repository, branch and files are fixed by the callers below; request input never reaches git.
-function createLifeReader(privateKey, paths, run) {
-  if (!privateKey) return null;
-  return async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
-    try {
-      const key = join(directory, 'key');
-      const hosts = join(directory, 'known_hosts');
-      await writeFile(key, privateKey, { mode: 0o600 });
-      await writeFile(hosts, hostKey, { mode: 0o600 });
-      const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
-      await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
-      const contents = [];
-      for (const path of paths) {
-        const result = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
-        contents.push(result.stdout);
-      }
-      return contents;
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  };
+const READING = 'notes/reading_log.md';
+const SUPPLIES = ['inventory/derived/estimates.json', 'inventory/master/items.json', 'inventory/state/sync_state.json'];
+const UPDATES = 'docs/updates.json';
+const WISHLIST = 'lists/wishlist.json';
+const RECIPES = 'lists/recipes.json';
+const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES];
+
+// The repository, branch and files are fixed here; request input never reaches git.
+// Resolves to path -> { text } or { error }, so one missing file does not fail the others.
+async function cloneFiles(privateKey, run) {
+  const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
+  try {
+    const key = join(directory, 'key');
+    const hosts = join(directory, 'known_hosts');
+    await writeFile(key, privateKey, { mode: 0o600 });
+    await writeFile(hosts, hostKey, { mode: 0o600 });
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
+    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
+    return new Map(await Promise.all(PATHS.map(async path => {
+      try {
+        const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
+        return [path, { text: stdout }];
+      } catch (error) { return [path, { error }]; }
+    })));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 const REUSE_MS = 5 * 60000;
 
-// Each reader keeps its own last result in this instance's memory, so kinds never mix. Requests
-// that arrive during a read wait for that read. A failure is not kept, and an expired result is
-// never returned. Callers must authorize every request before they get here.
-function reuse(read, now) {
+// One clone serves every kind of record. The last files stay in this instance's memory, and
+// requests that arrive during a clone wait for it. A failed clone is not kept, and expired files
+// are never used. Callers must authorize every request before they get here.
+export function createLifeSource(privateKey, run = exec, now = () => new Date()) {
+  if (!privateKey) return null;
   let saved = null;
   let pending = null;
-  return () => {
+  function load() {
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
-    if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved.value);
-    pending ??= read()
-      .then(value => { saved = { value, startedAt }; return value; })
+    if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
+    pending ??= cloneFiles(privateKey, run)
+      .then(files => (saved = { files, startedAt }))
       .finally(() => { pending = null; });
     return pending;
+  }
+  return {
+    now,
+    // A file that is missing or that `parse` rejects drops the saved files, so a corrected
+    // file is read at the next request instead of after five minutes.
+    async read(paths, parse) {
+      const current = await load();
+      try {
+        return parse(...paths.map(path => {
+          const { text, error } = current.files.get(path);
+          if (error) throw error;
+          return text;
+        }));
+      } catch (error) {
+        if (saved === current) saved = null;
+        throw error;
+      }
+    },
   };
 }
 
-export function createLifeReadingReader(privateKey, run = exec, now = () => new Date()) {
-  const read = createLifeReader(privateKey, ['notes/reading_log.md'], run);
-  return read && reuse(async () => (await read())[0], now);
+export function createLifeReadingReader(source) {
+  return source && (() => source.read([READING], text => text));
 }
 
 const DAY = 86400000;
@@ -75,17 +98,12 @@ export function dueSupplies(estimates, items, syncState, today) {
   };
 }
 
-export function createLifeSuppliesReader(privateKey, run = exec, now = () => new Date()) {
-  const read = createLifeReader(privateKey, ['inventory/derived/estimates.json', 'inventory/master/items.json', 'inventory/state/sync_state.json'], run);
-  if (!read) return null;
-  const due = files => dueSupplies(...files, new Date(now().getTime() + 9 * 3600000).toISOString().slice(0, 10));
-  const readFiles = reuse(async () => {
-    const files = (await read()).map(text => JSON.parse(text));
-    due(files); // Files that cannot be used must fail here, before they are kept.
-    return files;
-  }, now);
-  // Only the files are reused: days left and snoozing follow the date in Japan at each request.
-  return async () => due(await readFiles());
+// Only the files are reused: days left and snoozing follow the date in Japan at each request.
+export function createLifeSuppliesReader(source) {
+  return source && (() => source.read(SUPPLIES, (...texts) => {
+    const today = new Date(source.now().getTime() + 9 * 3600000).toISOString().slice(0, 10);
+    return dueSupplies(...texts.map(text => JSON.parse(text)), today);
+  }));
 }
 
 const UPDATE_FIELDS = ['date', 'area', 'title', 'summary', 'usage'];
@@ -113,9 +131,8 @@ export function parseUpdates(text) {
   return { items: items.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
 }
 
-export function createLifeUpdatesReader(privateKey, run = exec, now = () => new Date()) {
-  const read = createLifeReader(privateKey, ['docs/updates.json'], run);
-  return read && reuse(async () => parseUpdates((await read())[0]), now);
+export function createLifeUpdatesReader(source) {
+  return source && (() => source.read([UPDATES], parseUpdates));
 }
 
 const isText = value => typeof value === 'string';
@@ -145,12 +162,10 @@ function parseList(text, fields) {
   return { items: entries };
 }
 
-export function createLifeWishlistReader(privateKey, run = exec, now = () => new Date()) {
-  const read = createLifeReader(privateKey, ['lists/wishlist.json'], run);
-  return read && reuse(async () => parseList((await read())[0], WISH_FIELDS), now);
+export function createLifeWishlistReader(source) {
+  return source && (() => source.read([WISHLIST], text => parseList(text, WISH_FIELDS)));
 }
 
-export function createLifeRecipesReader(privateKey, run = exec, now = () => new Date()) {
-  const read = createLifeReader(privateKey, ['lists/recipes.json'], run);
-  return read && reuse(async () => parseList((await read())[0], RECIPE_FIELDS), now);
+export function createLifeRecipesReader(source) {
+  return source && (() => source.read([RECIPES], text => parseList(text, RECIPE_FIELDS)));
 }

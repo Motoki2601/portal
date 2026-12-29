@@ -5,6 +5,7 @@ import Portal from './Portal';
 import WishlistPage from './WishlistPage';
 import RecipePage from './RecipePage';
 import ReadingShelf from './ReadingShelf';
+import { keepBooksOf, loadBooks } from './readingRequest';
 import Updates from './Updates';
 import Shell from './components/Shell';
 import type { View } from './types';
@@ -13,7 +14,16 @@ export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [view, setView] = useState<View>('portal');
 
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => onAuthStateChanged(auth, next => {
+    keepBooksOf(next?.uid);
+    setUser(next);
+  }), []);
+
+  // Fetch the reading log while the home screen is shown, so that the shelf opens without a wait.
+  // The shelf asks again when it is opened, so a failure here needs no message.
+  useEffect(() => {
+    if (user) loadBooks(user).catch(() => {});
+  }, [user]);
 
   // Push a history entry per sub-view so the mobile swipe-back gesture
   // (and the Android back button) returns to the portal instead of
