@@ -152,7 +152,7 @@ echo "完了: 実行用アカウントは $RUNTIME"
 
 Cloud Runの入口を公開するのはFirebase Bearer tokenをAPIで検証するため。/health以外は認証必須。Cloud Run IAMトークンとFirebase tokenを同じAuthorizationヘッダーへ同時指定しない。
 
-ルールは既存 `wishlist/data`、`recipes/data`、`books/data` の本人アクセスだけ許可し、commerceはread/writeともAPI経由。このallowlist外の既存機能がある場合は反映前に確認する。Portalの既存コードは上記3documentのみ使用していた。
+ルールはブラウザからの読み書きをすべて拒否する。commerceはread/writeともAPI経由（Admin SDKはルールの対象外）。
 
 デプロイ後は実Firebase tokenで/me、購入履歴、状態記録を確認し、未認証401・別uid403を確認する。Firestore RulesはAPI/Portalの配置を更新するだけでは反映されないので上記deployを別途行う。
 
