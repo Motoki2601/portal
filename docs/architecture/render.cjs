@@ -1,4 +1,4 @@
-// portal.svg を portal.png にする。使い方は ../architecture.md を参照。
+// portal.svg と release.svg を PNG にする。使い方は ../architecture.md を参照。
 const fs = require('fs')
 const path = require('path')
 const { chromium } = require('playwright')
@@ -8,14 +8,19 @@ const { chromium } = require('playwright')
   const css = [400, 700]
     .map((w) => fs.readFileSync(path.join(font, `${w}.css`), 'utf8').replaceAll('./files/', `file://${font}/files/`))
     .join('')
-  const page = path.join(__dirname, '.render.html')
-  fs.writeFileSync(page, `<meta charset="utf-8"><style>${css}body{margin:0}</style>${fs.readFileSync(path.join(__dirname, 'portal.svg'), 'utf8')}`)
   const browser = await chromium.launch()
-  const tab = await browser.newPage({ viewport: { width: 760, height: 1130 }, deviceScaleFactor: 2 })
-  await tab.goto(`file://${page}`)
-  await tab.evaluate(() => document.fonts.ready)
-  await tab.waitForTimeout(800)
-  await tab.screenshot({ path: path.join(__dirname, 'portal.png') })
+  for (const name of ['portal', 'release']) {
+    const svg = fs.readFileSync(path.join(__dirname, `${name}.svg`), 'utf8')
+    const height = Number(svg.match(/height="(\d+)"/)[1])
+    const page = path.join(__dirname, '.render.html')
+    fs.writeFileSync(page, `<meta charset="utf-8"><style>${css}body{margin:0}</style>${svg}`)
+    const tab = await browser.newPage({ viewport: { width: 760, height }, deviceScaleFactor: 2 })
+    await tab.goto(`file://${page}`)
+    await tab.evaluate(() => document.fonts.ready)
+    await tab.waitForTimeout(800)
+    await tab.screenshot({ path: path.join(__dirname, `${name}.png`) })
+    await tab.close()
+    fs.unlinkSync(page)
+  }
   await browser.close()
-  fs.unlinkSync(page)
 })()
