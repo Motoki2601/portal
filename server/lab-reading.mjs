@@ -1,0 +1,77 @@
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+
+const exec = promisify(execFile);
+const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
+const REPOSITORY = 'git@github.com:Motoki2601/lab.git';
+const RECORDS = 'alcohols/records';
+const REUSE_MS = 5 * 60000;
+
+const FIELDS = {
+  'ラベル表記': 'label', '種類': 'type', '産地': 'origin', '原料': 'ingredient', '度数': 'abv', '味': 'taste',
+  '感想': 'impression', 'また飲みたい': 'again', '日付': 'date', 'お店': 'shop', '値段': 'price',
+};
+
+export function parseRecord(id, text) {
+  const lines = text.split(/\r?\n/);
+  const name = lines[0].startsWith('# ') ? lines[0].slice(2).trim() : '';
+  if (!name) throw Error(`Unusable record ${id}`);
+  const record = { id, number: Number(id.slice(5)), name, ...Object.fromEntries(Object.values(FIELDS).map(key => [key, ''])) };
+  for (const line of lines) {
+    const found = /^- ([^：]+)：(.*)$/.exec(line);
+    if (found && Object.hasOwn(FIELDS, found[1])) record[FIELDS[found[1]]] = found[2].trim();
+  }
+  return record;
+}
+
+// The repository, branch and folder are fixed here; request input never reaches git.
+async function cloneRecords(privateKey, run) {
+  const directory = await mkdtemp(join(tmpdir(), 'lab-reading-'));
+  try {
+    const key = join(directory, 'key');
+    const hosts = join(directory, 'known_hosts');
+    await writeFile(key, privateKey, { mode: 0o600 });
+    await writeFile(hosts, hostKey, { mode: 0o600 });
+    const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
+    const repo = join(directory, 'repo');
+    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', REPOSITORY, repo], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
+    const git = async (args, encoding = 'utf8') => (await run('git', ['-C', repo, ...args], { env, timeout: 10000, maxBuffer: 4 * 1024 * 1024, encoding })).stdout;
+    const paths = (await git(['ls-tree', '-r', '--name-only', 'HEAD', '--', RECORDS])).split('\n');
+    const known = new Set(paths);
+    const ids = paths.map(path => /^alcohols\/records\/(\d{4}-\d{3,})\.md$/.exec(path)?.[1]).filter(Boolean);
+    const photos = new Map();
+    const items = await Promise.all(ids.map(async id => {
+      const record = parseRecord(id, await git(['show', `HEAD:${RECORDS}/${id}.md`]));
+      const photo = `${RECORDS}/photos/${id}.jpg`;
+      if (known.has(photo)) photos.set(id, await git(['show', `HEAD:${photo}`], 'buffer'));
+      return { ...record, hasPhoto: known.has(photo) };
+    }));
+    return { items: items.sort((a, b) => a.number - b.number), photos };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+// Records and photos stay in this instance's memory for five minutes. A failed clone is not kept.
+// Callers must authorize every request before they get here.
+export function createLabReader(privateKey, run = exec, now = () => new Date()) {
+  if (!privateKey) return null;
+  let saved = null;
+  let pending = null;
+  function load() {
+    const startedAt = now().getTime();
+    const age = saved && startedAt - saved.startedAt;
+    if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
+    pending ??= cloneRecords(privateKey, run)
+      .then(records => (saved = { ...records, startedAt }))
+      .finally(() => { pending = null; });
+    return pending;
+  }
+  return {
+    async list() { return { items: (await load()).items }; },
+    async photo(id) { return (await load()).photos.get(id) ?? null; },
+  };
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { useJapanDay } from './japanDay';
 
-const API = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app';
+export const API = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app';
 
 export function useApi<T>(user: User, path: string) {
   // A result belongs to the UID, path and day in Japan it was requested for. Comparing them

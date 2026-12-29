@@ -5,7 +5,7 @@ import type { View } from '../types';
 const places = [
   { view: 'portal', label: 'ホーム', Icon: House },
   { view: 'wishlist', label: '欲しいもの', Icon: ShoppingBag },
-  { view: 'recipes', label: '料理', Icon: ChefHat },
+  { view: 'recipes', label: '食事/お酒', Icon: ChefHat },
   { view: 'reading-shelf', label: '読書', Icon: BookOpen },
 ] as const;
 

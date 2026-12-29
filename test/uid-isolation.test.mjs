@@ -102,7 +102,7 @@ test('API: a new User object of the same UID refetches but keeps showing its own
 });
 
 test('app: the lists of A disappear when the account switches to B', async t => {
-  for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['料理', '/life/recipes']]) {
+  for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['食事/お酒', '/life/recipes']]) {
     const requests = holdRequests();
     const view = mount(App);
     t.after(view.unmount);
@@ -115,4 +115,20 @@ test('app: the lists of A disappear when the account switches to B', async t => 
     assert(!view.text().includes('gift of A'));
     assert.equal(requests.filter(request => request.path === path).at(-1).uid, 'B');
   }
+});
+
+test('app: a drink of A, list and details, disappears when the account switches to B', async t => {
+  const requests = holdRequests();
+  const view = mount(App);
+  t.after(view.unmount);
+  await view.render({});
+  await act(async () => bus.auth(user('A')));
+  const click = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
+  await click('食事/お酒');
+  await click('お酒');
+  await requests.find(request => request.path === '/lab/alcohols').succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
+  await click('drink of A');
+  assert(view.text().includes('また飲みたい'));
+  await act(async () => bus.auth(user('B')));
+  assert(!view.text().includes('drink of A'));
 });
