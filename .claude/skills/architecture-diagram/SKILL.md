@@ -7,7 +7,7 @@ description: システム構成図を、区分けの枠・番号・公式アイ�
 
 読む人は作った本人。技術に詳しくなくても、番号順に目で追えば流れが分かる図にする。
 
-手本は `docs/architecture/generate.py`（元データ）と `docs/architecture/portal.png`（仕上がり）。新しい図もこれを写して作る。作り方の手順は `docs/architecture.md` にある。
+手本は `docs/architecture/generate.py`（元データ。共通の部品は同じ場所の `common.py`）と `docs/architecture/portal.png`（仕上がり）。新しい図もこれを写して作る。作り方の手順は `docs/architecture.md` にある。
 
 ## 中身を決める
 

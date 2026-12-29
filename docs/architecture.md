@@ -2,13 +2,18 @@
 
 ![ポータルのシステム構成図](architecture/portal.png)
 
+## 変更が本番に出るまで
+
+![変更が本番に出るまでの図](architecture/release.png)
+
 ## 図の直し方
 
-`architecture/generate.py` を直し、リポジトリ直下で次を実行する。図の下の表も `generate.py` にある。
+1枚目は `architecture/generate.py`、2枚目は `architecture/release.py` を直し（共通の部品は `architecture/common.py`）、リポジトリ直下で次を実行する。図の下の表も `generate.py` にある。
 
 ```bash
 npm install --no-save playwright @fontsource/noto-sans-jp
 python3 docs/architecture/generate.py
+python3 docs/architecture/release.py
 node docs/architecture/render.cjs
 ```
 
@@ -19,4 +24,4 @@ node docs/architecture/render.cjs
 | # | ファイル | 出どころ |
 |---|---|---|
 | 1 | `architecture/icons/cloud-run.svg` | Google Cloud の公式アイコン（npm `gcp-icons` 1.0.6 から取得） |
-| 2 | `architecture/icons/firebase.svg`、`architecture/icons/google-calendar.svg`、`architecture/icons/github.svg` | SVG Logos（npm `@iconify-json/logos` から取得） |
+| 2 | `architecture/icons/firebase.svg`、`architecture/icons/google-calendar.svg`、`architecture/icons/github-actions.svg`、`architecture/icons/github.svg` | SVG Logos（npm `@iconify-json/logos` から取得） |
