@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
-import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { createFirestoreRepository } from '../firestore.mjs';
 import { createApplication } from '../application.mjs';
@@ -26,9 +26,11 @@ test('Firebase Auth, tenant isolation, rules and transactional state/audit', asy
   await assert.rejects(auth.verifyIdToken('malformed', true));
   const owner = env.authenticatedContext('owner').firestore();
   const other = env.authenticatedContext('other').firestore();
-  for (const collection of ['wishlist', 'recipes', 'books']) await assertSucceeds(setDoc(doc(owner, 'users/owner/' + collection + '/data'), { items: [] }));
-  await assertFails(getDoc(doc(other, 'users/owner/books/data')));
-  await assertFails(setDoc(doc(owner, 'users/owner/books/arbitrary'), {}));
+  for (const collection of ['wishlist', 'recipes', 'books']) {
+    await assertFails(setDoc(doc(owner, `users/owner/${collection}/data`), { items: [] }));
+    await assertFails(getDoc(doc(owner, `users/owner/${collection}/data`)));
+    await assertFails(getDoc(doc(other, `users/owner/${collection}/data`)));
+  }
   for (const collection of ['sources', 'purchaseOrders', 'purchaseLines', 'products', 'productStates', 'userObservations', 'auditLogs', 'identityKeys', 'replenishmentEstimates', 'recommendations']) {
     await assertFails(setDoc(doc(owner, `users/owner/${collection}/test`), {}));
     await assertFails(getDoc(doc(owner, `users/owner/${collection}/test`)));
