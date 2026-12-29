@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
+import { createExpenseReader, createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -278,11 +278,11 @@ test('an unusable list is a failure, not a result to keep', async () => {
 test('lists require an authorized user, never accept a path, and do not mix', async t => {
   const calls = [];
   const reader = name => async () => { calls.push(name); return { items: [name] }; };
-  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), readLifeWishlist: reader('wishlist'), readLifeRecipes: reader('recipes') });
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), readExpenses: reader('expenses'), readLifeWishlist: reader('wishlist'), readLifeRecipes: reader('recipes') });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); });
   const get = (path, token) => fetch(`http://127.0.0.1:${server.address().port}/life/${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  for (const name of ['wishlist', 'recipes']) {
+  for (const name of ['wishlist', 'recipes', 'expenses']) {
     calls.length = 0;
     assert.equal((await get(name, null)).status, 401);
     assert.equal((await get(name, 'other')).status, 403);
@@ -301,4 +301,14 @@ test('insights passes the page on as it is and rejects anything that is not one'
     git.files = broken;
     await assert.rejects(createLifeInsightsReader(createLifeSource('fixture', git.run))());
   }
+});
+
+test('expense summaries require complete Sunday weeks, matching totals and only aggregate fields', async () => {
+  const week = { start: '2026-01-04', end: '2026-01-10', total: 20, previous: 0, categories: { A: 20 }, insights: ['a','b','c'], action: 'try' };
+  const read = weeks => createExpenseReader(createLifeSource('fixture', fakeGit({ 'finance/weekly.json': JSON.stringify({ weeks }) }).run))();
+  assert.deepEqual(await read([week]), { weeks: [week] });
+  for (const patch of [{ total: 15 }, { start: week.end }, { end: week.start }, { details: [] }, { insights: [] }]) {
+    await assert.rejects(read([{ ...week, ...patch }]));
+  }
+  await assert.rejects(read([week, week]));
 });

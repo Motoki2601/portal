@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readLifeInsights = null, readCalendar = null, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, readCalendar = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -60,6 +60,12 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (url.search) throw invalid('Query parameters are not accepted');
         if (!readLifeRecipes) throw new AppError('UNAVAILABLE', 'Life recipes is not configured', 503, true);
         send(200, await readLifeRecipes()); return;
+      }
+      if (req.method === 'GET' && url.pathname === '/life/expenses') {
+        if (allowedUids.length !== 1) throw new AppError('FORBIDDEN', 'Requires a single owner', 403);
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!readExpenses) throw new AppError('UNAVAILABLE', 'Expenses unavailable', 503, true);
+        send(200, await readExpenses()); return;
       }
       if (req.method === 'GET' && url.pathname === '/life/insights') {
         if (url.search) throw invalid('Query parameters are not accepted');

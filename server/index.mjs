@@ -1,5 +1,5 @@
 import { createCalendarReader } from './calendar.mjs';
-import { createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from './life-reading.mjs';
+import { createExpenseReader, createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from './life-reading.mjs';
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -27,7 +27,7 @@ Object.assign(repository, createConversationRepository(getFirestore(app)));
 const application = createApplication(repository);
 Object.assign(application, createConversationApplication(application, repository));
 const life = createLifeSource(process.env.LIFE_GITHUB_DEPLOY_KEY);
-const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(life), readLifeSupplies: createLifeSuppliesReader(life), readLifeUpdates: createLifeUpdatesReader(life), readLifeWishlist: createLifeWishlistReader(life), readLifeRecipes: createLifeRecipesReader(life), readLifeInsights: createLifeInsightsReader(life), readCalendar: createCalendarReader(process.env.CALENDAR_ID), log: entry => console.error(JSON.stringify(entry)) });
+const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(life), readLifeSupplies: createLifeSuppliesReader(life), readLifeUpdates: createLifeUpdatesReader(life), readLifeWishlist: createLifeWishlistReader(life), readLifeRecipes: createLifeRecipesReader(life), readExpenses: createExpenseReader(life), readLifeInsights: createLifeInsightsReader(life), readCalendar: createCalendarReader(process.env.CALENDAR_ID), log: entry => console.error(JSON.stringify(entry)) });
 api.requestTimeout = 30000;
 api.headersTimeout = 15000;
 api.listen(Number(process.env.PORT ?? 8080), '0.0.0.0');
