@@ -132,3 +132,30 @@ test('app: a drink of A, list and details, disappears when the account switches 
   await act(async () => bus.auth(user('B')));
   assert(!view.text().includes('drink of A'));
 });
+
+test('app: back and forward restore the drink that was open', async t => {
+  history.replaceState(null, '');
+  const requests = holdRequests();
+  const view = mount(App);
+  t.after(view.unmount);
+  await view.render({});
+  await act(async () => bus.auth(user('A')));
+  const click = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
+  const move = steps => act(async () => {
+    const moved = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    history.go(steps);
+    await moved;
+  });
+  const answer = () => requests.filter(request => request.path === '/lab/alcohols').at(-1)
+    .succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
+  await click('食事/お酒');
+  await click('お酒');
+  await answer();
+  await click('drink of A');
+  await move(-2);
+  await move(1);
+  await answer();
+  assert(view.text().includes('drink of A'));
+  await move(1);
+  assert(view.text().includes('また飲みたい'));
+});
