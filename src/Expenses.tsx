@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
 import { useApi } from './useApi';
@@ -11,6 +12,85 @@ const yen = (n: number) => n.toLocaleString('ja-JP') + '円';
 const range = (w: Week) => w.start.replaceAll('-', '/') + '（日）〜' + w.end.replaceAll('-', '/') + '（土）';
 const color = (i: number) => 'hsl(' + (170 + i * 137.5) % 360 + ' 48% 42%)';
 
+const DAY = 86400000;
+const WEEK = 7 * DAY;
+
+function Trend({ weeks, week, select }: { weeks: Week[]; week: Week; select: (date: string) => void }) {
+  const [line, setLine] = useState(false);
+  const pane = useRef<HTMLDivElement>(null);
+  const active = useRef<HTMLButtonElement>(null);
+  const latest = Date.parse(weeks[0].start);
+  const count = Math.max(12, 1 + (latest - Date.parse(weeks[weeks.length - 1].start)) / WEEK);
+  const totals = new Map(weeks.map(w => [w.start, w.total]));
+  const max = Math.max(...totals.values());
+  const points = Array.from({ length: count }, (_, i) => {
+    const date = new Date(latest - (count - 1 - i) * WEEK).toISOString().slice(0, 10);
+    const value = totals.get(date);
+    return { date, value, height: 128 * (value ?? 0) / (max || 1) };
+  });
+
+  // Keep the time axis fixed. Only reveal a selection if it is outside the viewport.
+  useLayoutEffect(() => {
+    const box = pane.current;
+    const item = active.current;
+    if (!box || !item) return;
+    const left = item.offsetLeft;
+    const right = left + item.offsetWidth;
+    if (left < box.scrollLeft) box.scrollLeft = left;
+    else if (right > box.scrollLeft + box.clientWidth) box.scrollLeft = right - box.clientWidth;
+  }, [week.start, count]);
+
+  function pan(direction: number) {
+    const box = pane.current;
+    if (box) box.scrollBy({ left: direction * Math.max(56, box.clientWidth - 56), behavior: 'smooth' });
+  }
+
+  return <div className="mt-6 border-t border-line pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="font-bold">週別の支出推移</h2>
+      <div className="flex rounded-xl bg-subtle p-1" role="group" aria-label="グラフの種類">
+        {['棒', '折れ線'].map((label, i) => <button key={label} type="button" aria-pressed={line === Boolean(i)}
+          onClick={() => setLine(Boolean(i))}
+          className="min-h-11 min-w-14 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-white aria-pressed:text-accent aria-pressed:shadow-sm">{label}</button>)}
+      </div>
+    </div>
+    <div className="mt-3 flex items-center justify-between text-sm text-muted">
+      <button type="button" className="icon-btn" aria-label="過去の週へスクロール" onClick={() => pan(-1)}><ChevronLeft /></button>
+      <span>最大 {yen(max)}</span>
+      <button type="button" className="icon-btn" aria-label="新しい週へスクロール" onClick={() => pan(1)}><ChevronRight /></button>
+    </div>
+    <div ref={pane} className="overflow-x-auto overscroll-x-contain" role="group" aria-label="週別の支出">
+      <div className="relative flex pb-2" style={{ minWidth: count * 56 }}>
+        <svg aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[152px] w-full text-line"
+          viewBox={'0 0 ' + count * 56 + ' 152'} preserveAspectRatio="none">
+          {[12, 76, 140].map(y => <line key={y} y1={y} y2={y} x2="100%" stroke="currentColor" strokeDasharray={y === 140 ? undefined : '4 4'} />)}
+          {line && points.map(({ date, value, height }, i) => i > 0 && value !== undefined && points[i-1].value !== undefined &&
+            <line key={date} x1={i * 56 - 28} x2={i * 56 + 28} y1={140 - points[i-1].height} y2={140 - height}
+              className="text-teal-600" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" />)}
+        </svg>
+        {points.map(({ date, value, height }) => {
+          const current = date === week.start;
+          const label = date + '　' + (value === undefined ? '記録なし' : yen(value));
+          return <button key={date} type="button" ref={current ? active : null} disabled={value === undefined}
+            aria-label={label} title={label} aria-pressed={current} onClick={() => select(date)}
+            className="relative flex min-w-0 flex-1 flex-col items-center rounded-lg text-sm tabular-nums hover:bg-teal-600/5 focus-visible:outline-offset-[-3px] aria-pressed:bg-accent/10 aria-pressed:font-bold aria-pressed:text-accent">
+            <span className="relative block h-[152px] w-full">
+              {value === undefined ? <span className="absolute inset-x-0 bottom-3 text-muted">–</span>
+                : line ? <span className={'absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-white ' + (current ? 'size-4 bg-accent' : 'size-3 bg-teal-600')} style={{ bottom: 12 + height }} />
+                : <span className={'absolute bottom-3 left-1/2 w-7 -translate-x-1/2 rounded-t-md ' + (current ? 'bg-accent' : 'bg-teal-600/70')} style={{ height: Math.max(2, height) }} />}
+            </span>
+            <span className="pb-2">{Number(date.slice(5,7))}/{Number(date.slice(8))}</span>
+          </button>;
+        })}
+      </div>
+    </div>
+    <p aria-live="polite" className="mt-2 flex flex-wrap justify-between gap-1 rounded-lg bg-subtle p-3 text-sm">
+      <span>{week.start.replaceAll('-', '/')} 〜 {week.end.slice(5).replace('-', '/')}</span><strong>{yen(week.total)}</strong>
+    </p>
+    <p className="mt-2 text-xs text-muted">左右にスクロールして、{line ? '点' : '棒'}をタップすると週が切り替わります。– は記録なし。</p>
+  </div>;
+}
+
 function History({ weeks }: { weeks: Week[] }) {
   const [selected, select] = useState('');
   const week = weeks.find(w => w.start === selected) ?? weeks[0];
@@ -20,31 +100,15 @@ function History({ weeks }: { weeks: Week[] }) {
     const before = rows.slice(0, i).reduce((sum, [, n]) => sum + n, 0);
     return color(i) + ' ' + before * 100 / week.total + '% ' + (before + amount) * 100 / week.total + '%';
   });
-  const start = Date.parse(week.start);
-  const bars = Array.from({ length: 12 }, (_, i) => {
-    const date = new Date(start - (11 - i) * 604800000).toISOString().slice(0, 10);
-    return { date, value: weeks.find(w => w.start === date)?.total };
-  });
-  const max = Math.max(1, ...bars.map(b => b.value ?? 0));
   return <>
-    <select className="panel w-full p-3 font-bold" aria-label="対象週" value={week.start} onChange={e => select(e.target.value)}>
+    <select className="panel w-full min-w-0 p-3 text-sm font-bold sm:text-base" aria-label="対象週" value={week.start} onChange={e => select(e.target.value)}>
       {weeks.map(w => <option key={w.start} value={w.start}>{range(w)}</option>)}
     </select>
     <section className="panel p-5">
       <h2 className="font-bold">支出合計</h2>
       <p className="my-1 text-3xl font-bold tabular-nums">{yen(week.total)}</p>
       <p className="text-sm text-muted">前週 {yen(week.previous)} から {delta ? yen(Math.abs(delta)) + (delta > 0 ? '増' : '減') : '変化なし'}</p>
-      <h2 className="mt-7 font-bold">12週間の推移</h2>
-      <div className="mt-3 flex gap-1">
-        {bars.map(({ date, value }) => <button key={date} disabled={value === undefined} onClick={() => select(date)}
-          title={date + '　' + (value === undefined ? '記録なし' : yen(value))}
-          aria-label={date + '　' + (value === undefined ? '記録なし' : yen(value))}
-          className="flex h-28 min-w-0 flex-1 flex-col justify-end gap-1 text-[10px] tabular-nums">
-          {value === undefined ? <span>–</span> : <span className={'w-full rounded-t ' + (date === week.start ? 'bg-accent' : 'bg-teal-600/50')} style={{ height: Math.max(1, value / max * 84) }} />}
-          <span>{Number(date.slice(5,7))}/{Number(date.slice(8))}</span>
-        </button>)}
-      </div>
-      <p className="mt-2 text-xs text-muted">棒を選ぶとその週を表示します。– は記録なし。</p>
+      <Trend weeks={weeks} week={week} select={select} />
     </section>
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="panel p-5">
