@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createApi } from '../http.mjs';
+import { createLabReader, parseRecord } from '../lab-reading.mjs';
+
+const record = '# 架空の一本\n\n- 種類：ジン\n- 味：\n- また飲みたい：◎\n';
+const fakeGit = async (command, args) => {
+  if (args.includes('ls-tree')) return { stdout: 'alcohols/records/README.md\nalcohols/records/2000-001.md\nalcohols/records/photos/2000-001.jpg\n' };
+  if (args.at(-1).endsWith('.jpg')) return { stdout: Buffer.from([0xff, 0xd8]) };
+  return { stdout: record };
+};
+
+test('a record keeps known fields and needs a name', () => {
+  assert.deepEqual([parseRecord('2000-001', record).type, parseRecord('2000-001', record).again, parseRecord('2000-001', record).taste], ['ジン', '◎', '']);
+  assert.throws(() => parseRecord('2000-001', '- 種類：ジン'));
+});
+
+test('lab records and photos require the allowed user', async t => {
+  assert.equal(createLabReader(''), null);
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), labReader: createLabReader('fixture', fakeGit) });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}/lab/alcohols`;
+  const get = (suffix, token) => fetch(base + suffix, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  for (const suffix of ['', '/2000-001/photo']) {
+    assert.equal((await get(suffix, null)).status, 401);
+    assert.equal((await get(suffix, 'other')).status, 403);
+  }
+  const list = await (await get('', 'owner')).json();
+  assert.deepEqual(list.items.map(item => [item.number, item.name, item.hasPhoto]), [[1, '架空の一本', true]]);
+  const photo = await get('/2000-001/photo', 'owner');
+  assert.equal(photo.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(new Uint8Array(await photo.arrayBuffer()), new Uint8Array([0xff, 0xd8]));
+  assert.equal((await get('/2000-002/photo', 'owner')).status, 404);
+});

@@ -4,7 +4,7 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
 import WishlistPage from './WishlistPage';
-import RecipePage from './RecipePage';
+import FoodPage from './FoodPage';
 import ReadingShelf from './ReadingShelf';
 import { keepBooksOf, loadBooks } from './readingRequest';
 import Updates from './Updates';
@@ -69,7 +69,7 @@ export default function App() {
   return (
     <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
       {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
-        : view === 'recipes' ? <RecipePage key={user.uid} user={user} />
+        : view === 'recipes' ? <FoodPage key={user.uid} user={user} />
         : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
         : view === 'updates' ? <Updates key={user.uid} user={user} />
         : view === 'expenses' ? <Expenses key={user.uid} user={user} />

@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, readCalendar = null, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, readCalendar = null, labReader = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -71,6 +71,15 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (url.search) throw invalid('Query parameters are not accepted');
         if (!readLifeInsights) throw new AppError('UNAVAILABLE', 'Life insights is not configured', 503, true);
         send(200, await readLifeInsights()); return;
+      }
+      const photo = /^\/lab\/alcohols\/(\d{4}-\d{3,})\/photo$/.exec(url.pathname);
+      if (req.method === 'GET' && (url.pathname === '/lab/alcohols' || photo)) {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!labReader) throw new AppError('UNAVAILABLE', 'Lab reading is not configured', 503, true);
+        if (!photo) { send(200, await labReader.list()); return; }
+        const image = await labReader.photo(photo[1]);
+        if (!image) throw new AppError('NOT_FOUND', 'Photo not found', 404);
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' }); res.end(image); return;
       }
       if (req.method === 'GET' && url.pathname === '/calendar/events') {
         if (url.search) throw invalid('Query parameters are not accepted');
