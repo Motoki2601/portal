@@ -22,7 +22,7 @@ export default function Insights({ user }: { user: User }) {
 
   return (
     <div className="space-y-4">
-      <PageHeading title="使い方の振り返り" detail="Claude Codeのinsightsを週ごとにまとめたもの" />
+      <PageHeading title="使い方の振り返り" detail="Claude Codeでの作業を週ごとに振り返る" />
 
       {failed && (
         <p role="alert" className="panel px-6 py-5">
