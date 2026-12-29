@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
+import { createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -290,5 +290,16 @@ test('lists require an authorized user, never accept a path, and do not mix', as
     assert.deepEqual(calls, []);
     assert.deepEqual(await (await get(name, 'owner')).json(), { items: [name] });
     assert.deepEqual(calls, [name]);
+  }
+});
+
+test('insights returns known fields only, newest first, and rejects unusable entries', async () => {
+  const report = extra => ({ date: '2026-12-29', range: 'r', summary: 's', good: ['g'], friction: [], changes: [{ title: 't', status: '提案', detail: 'd' }], ...extra });
+  const git = fakeGit({ 'docs/insights.json': JSON.stringify([report({ date: '2026-12-22', secret: 'x' }), report()]) });
+  const source = createLifeSource('fixture', git.run);
+  assert.deepEqual(await createLifeInsightsReader(source)(), { items: [report(), report({ date: '2026-12-22' })] });
+  for (const broken of [{ date: '12/29' }, { summary: '' }, { good: [1] }, { changes: [{ title: 't', status: 'x', detail: 'd' }] }]) {
+    git.files = { 'docs/insights.json': JSON.stringify([report(broken)]) };
+    await assert.rejects(createLifeInsightsReader(createLifeSource('fixture', git.run))());
   }
 });

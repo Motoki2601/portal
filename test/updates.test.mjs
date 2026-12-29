@@ -59,7 +59,8 @@ test('home shows the three latest updates and repeats no destination of the menu
   await act(async () => {});
   const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
   assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
-  assert.equal(view.container.querySelectorAll('button').length, 1);
-  await act(async () => button.click());
-  assert.deepEqual(opened, ['updates']);
+  const buttons = [...view.container.querySelectorAll('button')];
+  assert.equal(buttons.length, 2);
+  for (const target of buttons) await act(async () => target.click());
+  assert.deepEqual(opened, ['updates', 'insights']);
 });

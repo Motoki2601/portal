@@ -12,7 +12,8 @@ const SUPPLIES = ['inventory/derived/estimates.json', 'inventory/master/items.js
 const UPDATES = 'docs/updates.json';
 const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
-const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES];
+const INSIGHTS = 'docs/insights.json';
+const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS];
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
@@ -78,6 +79,9 @@ export function createLifeReadingReader(source) {
   return source && (() => source.read([READING], text => text));
 }
 
+const isText = value => typeof value === 'string';
+const isName = value => isText(value) && value.trim() !== '';
+
 const DAY = 86400000;
 const WITHIN_DAYS = 14;
 
@@ -135,8 +139,6 @@ export function createLifeUpdatesReader(source) {
   return source && (() => source.read([UPDATES], parseUpdates));
 }
 
-const isText = value => typeof value === 'string';
-const isName = value => isText(value) && value.trim() !== '';
 const isTime = value => isText(value) && /^\d{4}-\d\d-\d\dT.+(Z|[+-]\d\d:\d\d)$/.test(value) && !Number.isNaN(Date.parse(value));
 // The page links to these, so nothing but the web may pass.
 const isLink = value => value === '' || (isText(value) && /^https?:\/\//.test(value) && URL.canParse(value));
@@ -168,4 +170,22 @@ export function createLifeWishlistReader(source) {
 
 export function createLifeRecipesReader(source) {
   return source && (() => source.read([RECIPES], text => parseList(text, RECIPE_FIELDS)));
+}
+
+const isNames = value => Array.isArray(value) && value.every(isName);
+
+// Only the known fields leave the server, and one unusable entry fails the whole read.
+export function parseInsights(text) {
+  const entries = JSON.parse(text);
+  if (!Array.isArray(entries)) throw Error('insights.json must be an array');
+  return { items: entries.map(entry => {
+    const { date, range, summary, good, friction, changes } = entry ?? {};
+    if (![date, range, summary].every(isName) || !/^\d{4}-\d\d-\d\d$/.test(date) || !isNames(good) || !isNames(friction) || !Array.isArray(changes)
+      || !changes.every(change => isName(change?.title) && isName(change.detail) && ['反映', '提案'].includes(change.status))) throw Error('Unusable entry in insights.json');
+    return { date, range, summary, good, friction, changes: changes.map(({ title, status, detail }) => ({ title, status, detail })) };
+  }).sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+export function createLifeInsightsReader(source) {
+  return source && (() => source.read([INSIGHTS], parseInsights));
 }
