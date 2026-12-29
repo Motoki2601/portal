@@ -82,7 +82,7 @@ export default function ReadingShelf({ user }: { user: User }) {
   return (
     <div className="space-y-4">
       <PageHeading
-        title="読書棚"
+        title="読書"
         detail={books && `読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}
         action={
           <div>

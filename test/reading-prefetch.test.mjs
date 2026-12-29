@@ -40,7 +40,7 @@ test('books fetched on the home screen are there when the shelf opens, and are t
   await signIn('A');
   assert.equal(requests.length, 1);
   await requests[0].succeed('古い本');
-  await go('読書棚');
+  await go('読書');
   assert(view.text().includes('古い本'));
   assert.equal(requests.length, 2);
   await requests[1].succeed('新しい本');
@@ -50,7 +50,7 @@ test('books fetched on the home screen are there when the shelf opens, and are t
 test('opening the shelf during the fetch waits for it instead of asking twice', async t => {
   const { view, requests, signIn, go } = await open(t);
   await signIn('A');
-  await go('読書棚');
+  await go('読書');
   assert(view.text().includes('読み込んでいます'));
   await requests[0].succeed('本');
   assert.equal(requests.length, 1);
@@ -61,7 +61,7 @@ test('a failed fetch on the home screen is retried by the shelf', async t => {
   const { view, requests, signIn, go } = await open(t);
   await signIn('A');
   await requests[0].refuse();
-  await go('読書棚');
+  await go('読書');
   await requests[1].succeed('本');
   assert(view.text().includes('架空の著者'));
   assert.equal(view.container.querySelector('[role=alert]'), null);
@@ -71,7 +71,7 @@ test('a failed refresh keeps the earlier books and says so', async t => {
   const { view, requests, signIn, go } = await open(t);
   await signIn('A');
   await requests[0].succeed('前の本');
-  await go('読書棚');
+  await go('読書');
   await requests[1].refuse();
   assert(view.text().includes('前の本'));
   assert(view.container.querySelector('[role=alert]').textContent.includes('前に取得した内容'));
@@ -81,7 +81,7 @@ test('books of A, finished or still loading, never reach B or a later session', 
   const { view, requests, signIn, go } = await open(t);
   await signIn('A');
   await requests[0].succeed('Aの本');
-  await go('読書棚');
+  await go('読書');
   await signIn('B');
   assert(!view.text().includes('Aの本'));
   await requests[1].succeed('Aの遅い本');
