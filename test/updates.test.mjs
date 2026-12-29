@@ -60,7 +60,27 @@ test('home shows the three latest updates and repeats no destination of the menu
   const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
   assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
   const buttons = [...view.container.querySelectorAll('button')];
-  assert.equal(buttons.length, 2);
+  assert.equal(buttons.length, 3);
   for (const target of buttons) await act(async () => target.click());
-  assert.deepEqual(opened, ['updates', 'insights']);
+  assert.deepEqual(opened, ['updates', 'insights', 'expenses']);
+});
+
+test('expense page keeps missing weeks blank and switches between saved reports', async t => {
+  const { default: Expenses } = await vite.load('/src/Expenses.tsx');
+  const week = { start: '2026-01-18', end: '2026-01-24', total: 1500, previous: 500, categories: { A: 900, B: 600 }, insights: ['a', 'b', 'c'], action: 'try' };
+  const weeks = [week, { ...week, start: '2026-01-04', end: '2026-01-10', total: 0, categories: {}, action: 'earlier' }];
+  globalThis.fetch = async url => {
+    assert.equal(new URL(url).pathname, '/life/expenses');
+    return Response.json({ weeks });
+  };
+  const view = mount(Expenses);
+  t.after(view.unmount);
+  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
+  await act(async () => {});
+  assert.match(view.text(), /1,000円増/);
+  assert.match(view.text(), /60.0%/);
+  assert.equal(view.container.querySelectorAll('button:disabled').length, 10);
+  await act(async () => view.container.querySelector('button:enabled').click());
+  assert.match(view.text(), /earlier/);
+  assert.doesNotMatch(view.text(), /NaN|Infinity/);
 });

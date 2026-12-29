@@ -1,3 +1,4 @@
+import Expenses from './Expenses';
 import { useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
@@ -71,6 +72,7 @@ export default function App() {
         : view === 'recipes' ? <RecipePage key={user.uid} user={user} />
         : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
         : view === 'updates' ? <Updates key={user.uid} user={user} />
+        : view === 'expenses' ? <Expenses key={user.uid} user={user} />
         : view === 'insights' ? <Insights key={user.uid} user={user} />
         : <Portal key={user.uid} user={user} onOpen={openView} />}
     </Shell>
