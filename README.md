@@ -15,6 +15,8 @@
 
 2026-12-29より前は、欲しいものと料理をFirestoreに保存していた。元のデータは残しているが、`firestore.rules` はブラウザからの読み書きをすべて拒否する。本番への反映は [server/README.md](server/README.md) の手順で別途行う。
 
+全体の流れは [システム構成図](docs/architecture.md) にある。
+
 ## 使用技術
 
 - React 19 / TypeScript / Vite

@@ -1,0 +1,22 @@
+# ポータルのシステム構成図
+
+![ポータルのシステム構成図](architecture/portal.png)
+
+## 図の直し方
+
+`architecture/generate.py` を直し、リポジトリ直下で次を実行する。図の下の表も `generate.py` にある。
+
+```bash
+npm install --no-save playwright @fontsource/noto-sans-jp
+python3 docs/architecture/generate.py
+node docs/architecture/render.cjs
+```
+
+## アイコンの出どころ
+
+各アイコンの商標は、それぞれの会社のもの。
+
+| # | ファイル | 出どころ |
+|---|---|---|
+| 1 | `architecture/icons/cloud-run.svg` | Google Cloud の公式アイコン（npm `gcp-icons` 1.0.6 から取得） |
+| 2 | `architecture/icons/firebase.svg`、`architecture/icons/google-calendar.svg`、`architecture/icons/github.svg` | SVG Logos（npm `@iconify-json/logos` から取得） |
