@@ -13,7 +13,8 @@ const UPDATES = 'docs/updates.json';
 const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
 const INSIGHTS = 'docs/insights.html';
-const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS];
+const EXPENSES = 'finance/weekly.json';
+const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPENSES];
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
@@ -180,4 +181,29 @@ export function parseInsights(text) {
 
 export function createLifeInsightsReader(source) {
   return source && (() => source.read([INSIGHTS], parseInsights));
+}
+
+const yen = n => Number.isSafeInteger(n) && n >= 0;
+const sentence = s => typeof s === 'string' && s.trim() && s.length <= 200;
+
+export function createExpenseReader(source) {
+  return source && (() => source.read([EXPENSES], text => {
+    const { weeks } = JSON.parse(text);
+    const seen = new Set();
+    if (!Array.isArray(weeks)) throw Error('Invalid history');
+    for (const week of weeks) {
+      const { start, end, total, previous, categories, insights, action } = week;
+      const date = new Date(start);
+      if (Object.keys(week).length !== 7 || seen.has(start) || date.getUTCDay() !== 0 ||
+          date.toISOString().slice(0, 10) !== start || new Date(+date + 6 * 86400000).toISOString().slice(0, 10) !== end ||
+          !yen(total) || !yen(previous) || !categories || typeof categories !== 'object' || Array.isArray(categories) ||
+          !Object.entries(categories).every(([name, value]) => name.trim() && name.length <= 30 && yen(value)) ||
+          Object.values(categories).reduce((sum, value) => sum + value, 0) !== total ||
+          !Array.isArray(insights) || insights.length !== 3 || !insights.every(sentence) || !sentence(action)) {
+        throw Error('Invalid expense summary');
+      }
+      seen.add(start);
+    }
+    return { weeks: weeks.sort((a, b) => b.start.localeCompare(a.start)) };
+  }));
 }
