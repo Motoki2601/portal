@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeReadingReader, createLifeRecipesReader, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
+import { createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -25,12 +25,12 @@ test('reading requires authorized user and never accepts a path', async t => {
 });
 
 test('Git reader uses fixed repository and file', async () => {
-  assert.equal(createLifeReadingReader(''), null);
+  assert.equal(createLifeReadingReader(createLifeSource('')), null);
   const calls = [];
-  const read = createLifeReadingReader('fixture', async (command, args) => {
+  const read = createLifeReadingReader(createLifeSource('fixture', async (command, args) => {
     calls.push([command, args]);
     return { stdout: 'sample' };
-  });
+  }));
   assert.equal(await read(), 'sample');
   assert(calls[0][1].includes('git@github.com:Motoki2601/Personal-OS-Life.git'));
   assert(calls[1][1].includes('HEAD:notes/reading_log.md'));
@@ -47,7 +47,7 @@ test('supplies returns only due items with names and dates', async () => {
     'inventory/master/items.json': ['later', 'soon', 'past', 'low', 'held', 'snoozed', 'off'].map(id => ({ item_id: id, name: id })),
     'inventory/state/sync_state.json': { pending: [{ item_id: 'held' }] },
   };
-  const read = createLifeSuppliesReader('fixture', async (command, args) => ({ stdout: args.includes('show') ? JSON.stringify(files[args.at(-1).slice(5)]) : '' }), () => new Date('2026-12-28T16:00:00Z'));
+  const read = createLifeSuppliesReader(createLifeSource('fixture', async (command, args) => ({ stdout: args.includes('show') ? JSON.stringify(files[args.at(-1).slice(5)]) : '' }), () => new Date('2026-12-28T16:00:00Z')));
   assert.deepEqual(await read(), { estimatedOn: '2026-12-28', items: [
     { name: 'past', date: '2026-12-20', daysLeft: -9, confidence: 'medium' },
     { name: 'soon', date: '2027-01-03', daysLeft: 5, confidence: 'medium' },
@@ -66,7 +66,9 @@ function fakeGit(files) {
       if (git.broken) throw Error('clone failed');
       return { stdout: '' };
     }
-    return { stdout: git.files[args.at(-1).slice(5)] };
+    const path = args.at(-1).slice(5);
+    if (!(path in git.files)) throw Error(`missing ${path}`);
+    return { stdout: git.files[path] };
   };
   return git;
 }
@@ -80,7 +82,7 @@ const suppliesFiles = (estimate, name = 'soap') => ({
 test('a successful read is reused for five minutes and then read again', async () => {
   let time = Date.parse('2026-12-28T03:00:00Z');
   const git = fakeGit({ 'notes/reading_log.md': 'first' });
-  const read = createLifeReadingReader('fixture', git.run, () => new Date(time));
+  const read = createLifeReadingReader(createLifeSource('fixture', git.run, () => new Date(time)));
   assert.equal(await read(), 'first');
   git.files = { 'notes/reading_log.md': 'second' };
   time += minutes(5) - 1;
@@ -101,7 +103,7 @@ test('simultaneous requests share one clone and leave no key or clone behind', a
   });
   const git = fakeGit({ 'notes/reading_log.md': 'sample' });
   let open; git.gate = new Promise(resolve => { open = resolve; });
-  const read = createLifeReadingReader('fixture', git.run);
+  const read = createLifeReadingReader(createLifeSource('fixture', git.run));
   const reads = [read(), read(), read()];
   while (git.clones === 0) await new Promise(resolve => setTimeout(resolve, 1));
   assert.equal((await readdir(directory)).length, 1);
@@ -111,14 +113,14 @@ test('simultaneous requests share one clone and leave no key or clone behind', a
   assert.deepEqual(await readdir(directory), []);
 
   const broken = fakeGit({}); broken.broken = true;
-  await assert.rejects(createLifeReadingReader('fixture', broken.run)());
+  await assert.rejects(createLifeReadingReader(createLifeSource('fixture', broken.run))());
   assert.deepEqual(await readdir(directory), []);
 });
 
 test('a failure reaches every waiting request, is not kept, and never serves an expired result', async () => {
   let time = Date.parse('2026-12-28T03:00:00Z');
   const git = fakeGit({ 'notes/reading_log.md': 'sample' });
-  const read = createLifeReadingReader('fixture', git.run, () => new Date(time));
+  const read = createLifeReadingReader(createLifeSource('fixture', git.run, () => new Date(time)));
   git.broken = true;
   const results = await Promise.allSettled([read(), read()]);
   assert.deepEqual(results.map(result => result.status), ['rejected', 'rejected']);
@@ -137,27 +139,49 @@ test('a failure reaches every waiting request, is not kept, and never serves an 
 test('unusable supplies files are a failure, not a result to keep', async () => {
   for (const broken of ['{', '{}']) {
     const git = fakeGit({ ...suppliesFiles(), 'inventory/derived/estimates.json': broken });
-    const read = createLifeSuppliesReader('fixture', git.run, () => new Date('2026-12-28T03:00:00Z'));
+    const read = createLifeSuppliesReader(createLifeSource('fixture', git.run, () => new Date('2026-12-28T03:00:00Z')));
     await assert.rejects(read());
     git.files = suppliesFiles();
     assert.equal((await read()).items.length, 1);
   }
 });
 
-test('reading and supplies never share a result', async () => {
-  const git = fakeGit({ ...suppliesFiles(), 'notes/reading_log.md': 'sample' });
-  const reading = createLifeReadingReader('fixture', git.run), supplies = createLifeSuppliesReader('fixture', git.run);
-  assert.equal(await reading(), 'sample');
-  assert.equal((await supplies()).estimatedOn, '2026-12-28');
-  assert.equal(await reading(), 'sample');
+test('every route shares one clone, also while it is running, and gets its own file', async () => {
+  let time = Date.parse('2026-12-28T03:00:00Z');
+  const git = fakeGit({ ...suppliesFiles(), 'notes/reading_log.md': 'sample', 'docs/updates.json': '[]', 'lists/wishlist.json': JSON.stringify([wish]), 'lists/recipes.json': JSON.stringify([recipe]) });
+  const source = createLifeSource('fixture', git.run, () => new Date(time));
+  const readers = [createLifeReadingReader, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader, createLifeRecipesReader].map(create => create(source));
+  const readAll = () => Promise.all(readers.map(read => read()));
+  const [reading, supplies, updates, wishlist, recipes] = await readAll();
+  assert.equal(reading, 'sample');
+  assert.equal(supplies.items[0].name, 'soap');
+  assert.deepEqual([updates, wishlist, recipes], [{ items: [] }, { items: [wish] }, { items: [recipe] }]);
+  await readAll();
+  assert.equal(git.clones, 1);
+  time += minutes(5);
+  await readAll();
   assert.equal(git.clones, 2);
+});
+
+test('a missing or unusable file fails only its own route, and is read again once corrected', async () => {
+  for (const broken of [{}, { 'docs/updates.json': '{' }]) {
+    const git = fakeGit({ 'notes/reading_log.md': 'sample', ...broken });
+    const source = createLifeSource('fixture', git.run);
+    const reading = createLifeReadingReader(source), updates = createLifeUpdatesReader(source);
+    const [first, second] = await Promise.allSettled([reading(), updates()]);
+    assert.deepEqual([first.value, second.status], ['sample', 'rejected']);
+    git.files = { ...git.files, 'docs/updates.json': '[]' };
+    assert.deepEqual(await updates(), { items: [] });
+    assert.equal(await reading(), 'sample');
+    assert.equal(git.clones, 2);
+  }
 });
 
 test('days left and snoozing follow midnight in Japan even when the files are reused', async () => {
   let time = Date.parse('2026-12-28T14:59:00Z'); // 23:59 in Japan
   const now = () => new Date(time);
   const due = fakeGit(suppliesFiles()), snoozed = fakeGit(suppliesFiles({ snooze_until: '2026-12-29' }));
-  const readDue = createLifeSuppliesReader('fixture', due.run, now), readSnoozed = createLifeSuppliesReader('fixture', snoozed.run, now);
+  const readDue = createLifeSuppliesReader(createLifeSource('fixture', due.run, now)), readSnoozed = createLifeSuppliesReader(createLifeSource('fixture', snoozed.run, now));
   assert.equal((await readDue()).items[0].daysLeft, 3);
   assert.deepEqual((await readSnoozed()).items, []);
   time += minutes(1);
@@ -171,7 +195,7 @@ test('every request is authorized even when the result is reused', async t => {
   let verified = 0, revoked = false;
   const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'],
     verifyToken: async token => { verified++; if (revoked) throw Object.assign(Error(), { code: 'auth/id-token-revoked' }); return { uid: token }; },
-    readLifeReading: createLifeReadingReader('fixture', git.run) });
+    readLifeReading: createLifeReadingReader(createLifeSource('fixture', git.run)) });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); });
   const get = token => fetch(`http://127.0.0.1:${server.address().port}/life/reading`, { headers: { Authorization: `Bearer ${token}` } });
@@ -187,18 +211,18 @@ test('every request is authorized even when the result is reused', async t => {
 const update = extra => ({ date: '2026-12-29', area: 'Life', title: 'a', summary: 'b', usage: 'c', ...extra });
 
 test('updates returns known fields only, newest first, keeping the order within a day', async () => {
-  assert.equal(createLifeUpdatesReader(''), null);
+  assert.equal(createLifeUpdatesReader(createLifeSource('')), null);
   const git = fakeGit({ 'docs/updates.json': JSON.stringify([
     update({ title: 'old', date: '2026-11-29' }), update({ title: 'first', secret: 'x' }), update({ title: 'second', note: 'd', sources: [{ title: 's', url: 'https://example.com/a', secret: 'x' }] }),
   ]) });
-  assert.deepEqual(await createLifeUpdatesReader('fixture', git.run)(), { items: [
+  assert.deepEqual(await createLifeUpdatesReader(createLifeSource('fixture', git.run))(), { items: [
     update({ title: 'first', sources: [] }), update({ title: 'second', note: 'd', sources: [{ title: 's', url: 'https://example.com/a' }] }), update({ title: 'old', date: '2026-11-29', sources: [] }),
   ] });
 });
 
 test('an unusable updates file is a failure, not a result to keep', async () => {
   const git = fakeGit({});
-  const read = createLifeUpdatesReader('fixture', git.run);
+  const read = createLifeUpdatesReader(createLifeSource('fixture', git.run));
   for (const broken of ['{', '{}', '[null]', JSON.stringify([update({ usage: '' })]), JSON.stringify([update({ date: '12/29' })]), JSON.stringify([update({ note: 1 })]),
     ...['x', [null], [{ title: 's' }], [{ title: 's', url: 'javascript:alert(1)' }], [{ title: '', url: 'https://example.com' }]].map(sources => JSON.stringify([update({ sources })]))]) {
     git.files = { 'docs/updates.json': broken };
@@ -225,13 +249,13 @@ const entry = { id: 'a', name: '架空の品', url: '', tags: ['x'], rank: 3, me
 const wish = { ...entry, price: 0, purchased: false }, recipe = { ...entry, ingredients: '', cooked: true };
 
 test('wishlist and recipes come from their own file with every item unchanged', async () => {
-  assert.equal(createLifeWishlistReader(''), null);
-  assert.equal(createLifeRecipesReader(''), null);
+  assert.equal(createLifeWishlistReader(createLifeSource('')), null);
+  assert.equal(createLifeRecipesReader(createLifeSource('')), null);
   const wishes = [wish, { ...wish, id: 'b', price: 1.5, url: 'https://example.com/a?b=c', purchased: true }];
   const git = fakeGit({ 'lists/wishlist.json': JSON.stringify(wishes), 'lists/recipes.json': JSON.stringify([recipe]) });
-  const readWishes = createLifeWishlistReader('fixture', git.run);
+  const readWishes = createLifeWishlistReader(createLifeSource('fixture', git.run));
   assert.deepEqual(await readWishes(), { items: wishes });
-  assert.deepEqual(await createLifeRecipesReader('fixture', git.run)(), { items: [recipe] });
+  assert.deepEqual(await createLifeRecipesReader(createLifeSource('fixture', git.run))(), { items: [recipe] });
   await readWishes();
   assert.equal(git.clones, 2);
 });
@@ -241,12 +265,12 @@ test('an unusable list is a failure, not a result to keep', async () => {
     { price: '1' }, { price: -1 }, { purchased: 'true' }, { memo: null }, { createdAt: '2026-12-29' }, { updatedAt: 'x' }, { memo: undefined }, { cooked: true }];
   const broken = ['{', '{}', '[null]', JSON.stringify([wish, wish]), ...changes.map(change => JSON.stringify([wish, { ...wish, id: 'b', ...change }]))];
   const git = fakeGit({});
-  const read = createLifeWishlistReader('fixture', git.run);
+  const read = createLifeWishlistReader(createLifeSource('fixture', git.run));
   for (const text of broken) {
     git.files = { 'lists/wishlist.json': text };
     await assert.rejects(read(), undefined, text);
   }
-  await assert.rejects(createLifeRecipesReader('fixture', fakeGit({ 'lists/recipes.json': JSON.stringify([{ ...recipe, cooked: 1 }]) }).run)());
+  await assert.rejects(createLifeRecipesReader(createLifeSource('fixture', fakeGit({ 'lists/recipes.json': JSON.stringify([{ ...recipe, cooked: 1 }]) }).run))());
   git.files = { 'lists/wishlist.json': '[]' };
   assert.deepEqual(await read(), { items: [] });
 });
