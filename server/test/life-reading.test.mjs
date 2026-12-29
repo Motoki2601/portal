@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
+import { createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -290,5 +290,15 @@ test('lists require an authorized user, never accept a path, and do not mix', as
     assert.deepEqual(calls, []);
     assert.deepEqual(await (await get(name, 'owner')).json(), { items: [name] });
     assert.deepEqual(calls, [name]);
+  }
+});
+
+test('insights passes the page on as it is and rejects anything that is not one', async () => {
+  const html = '<!doctype html>\n<p>sample</p>';
+  const git = fakeGit({ 'docs/insights.html': html });
+  assert.deepEqual(await createLifeInsightsReader(createLifeSource('fixture', git.run))(), { html });
+  for (const broken of [{}, { 'docs/insights.html': '' }, { 'docs/insights.html': '{}' }]) {
+    git.files = broken;
+    await assert.rejects(createLifeInsightsReader(createLifeSource('fixture', git.run))());
   }
 });

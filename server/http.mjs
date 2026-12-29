@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readCalendar = null, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readLifeInsights = null, readCalendar = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -60,6 +60,11 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (url.search) throw invalid('Query parameters are not accepted');
         if (!readLifeRecipes) throw new AppError('UNAVAILABLE', 'Life recipes is not configured', 503, true);
         send(200, await readLifeRecipes()); return;
+      }
+      if (req.method === 'GET' && url.pathname === '/life/insights') {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!readLifeInsights) throw new AppError('UNAVAILABLE', 'Life insights is not configured', 503, true);
+        send(200, await readLifeInsights()); return;
       }
       if (req.method === 'GET' && url.pathname === '/calendar/events') {
         if (url.search) throw invalid('Query parameters are not accepted');

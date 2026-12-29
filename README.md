@@ -6,6 +6,7 @@
 - 作ってみたい料理（非公開の life の `lists/recipes.json` を表示）
 - 読書棚（非公開の life の読書記録を表示。追加は会話で行う）
 - アップデート状況（非公開の life の `docs/updates.json` を表示。追加は life の `docs/WORKFLOW.md` に従う）
+- 使い方の振り返り（非公開の life の `docs/insights.html` をそのまま表示。life の `insights-weekly` が週1回作り直す。スクリプトは動かさない）
 - 今週の予定（Googleカレンダーを読み取り専用で表示）
 
 欲しいものと料理の追加・変更は会話で伝え、life のファイルを書き換える。形式は life の `lists/README.md` にある。
