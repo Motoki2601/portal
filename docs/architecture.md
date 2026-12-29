@@ -24,4 +24,4 @@ node docs/architecture/render.cjs
 | # | ファイル | 出どころ |
 |---|---|---|
 | 1 | `architecture/icons/cloud-run.svg` | Google Cloud の公式アイコン（npm `gcp-icons` 1.0.6 から取得） |
-| 2 | `architecture/icons/firebase.svg`、`architecture/icons/google-calendar.svg`、`architecture/icons/github-actions.svg`、`architecture/icons/github.svg` | SVG Logos（npm `@iconify-json/logos` から取得） |
+| 2 | `architecture/icons/firebase.svg`、`architecture/icons/google-calendar.svg`、`architecture/icons/github-actions.svg`、`architecture/icons/openai.svg`、`architecture/icons/github.svg` | SVG Logos（npm `@iconify-json/logos` から取得） |
