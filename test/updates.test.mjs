@@ -80,7 +80,19 @@ test('expense page keeps missing weeks blank and switches between saved reports'
   assert.match(view.text(), /1,000円増/);
   assert.match(view.text(), /60.0%/);
   assert.equal(view.container.querySelectorAll('button:disabled').length, 10);
-  await act(async () => view.container.querySelector('button:enabled').click());
+  const plot = view.container.querySelector('[aria-label="週別の支出"]');
+  const dates = () => [...plot.querySelectorAll('button:enabled')];
+  const [first, last] = dates();
+  await act(async () => first.click());
+  assert.equal(first.getAttribute('aria-pressed'), 'true');
+  assert.equal(dates()[1], last);
+  const toggle = [...view.container.querySelectorAll('button')].find(b => b.textContent === '折れ線');
+  await act(async () => toggle.click());
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(plot.querySelectorAll('svg line').length, 3); // gap: grid only
+  await act(async () => last.click());
+  assert.match(view.text(), /1,000円増/);
+  await act(async () => first.click());
   assert.match(view.text(), /earlier/);
   assert.doesNotMatch(view.text(), /NaN|Infinity/);
 });
