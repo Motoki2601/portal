@@ -12,7 +12,7 @@ icons={
 'chat':'<path d="M4 6h32v22H18l-9 8v-8H4z"/><path d="M12 14h16M12 20h11"/>',
 'pr':'<circle cx="10" cy="8" r="4"/><circle cx="10" cy="32" r="4"/><circle cx="30" cy="32" r="4"/><path d="M10 12v16M30 28V16c0-5-4-8-10-8M24 3l-5 5 5 5"/>',
 'db':'<ellipse cx="20" cy="8" rx="15" ry="5"/><path d="M5 8v24c0 3 7 5 15 5s15-2 15-5V8M5 20c0 3 7 5 15 5s15-2 15-5"/>',}
-logos={'screen':'github','key':'firebase','server':'cloud-run','cal':'google-calendar','actions':'github-actions'}
+logos={'screen':'github','key':'firebase','server':'cloud-run','cal':'google-calendar','actions':'github-actions','codex':'openai'}
 def node(x,y,icon,title,sub,color):
     rect(x,y,270,84,'#fff',color)
     if icon in logos:
