@@ -7,7 +7,7 @@ import PageHeading from './components/PageHeading';
 interface Drink {
   id: string; number: number; name: string; label: string; type: string; origin: string; ingredient: string; abv: string;
   taste: string; impression: string; again: string; date: string; shop: string; price: string; hasPhoto: boolean;
-  summary?: string; words?: { term: string; meaning: string }[]; notes?: string[]; sources?: { title: string; url: string }[];
+  status?: string; summary?: string; words?: { term: string; meaning: string }[]; notes?: string[]; sources?: { title: string; url: string }[];
 }
 
 const DETAILS = [
@@ -23,6 +23,33 @@ function Section({ title, open, children }: { title: string; open?: boolean; chi
       <summary className="min-h-12 cursor-pointer py-3 font-bold">{title}</summary>
       <div className="pb-4">{children}</div>
     </details>
+  );
+}
+
+// Each table counts from 1. Only drinks already tasted have a rating.
+function DrinkTable({ items, rated, onOpen }: { items: Drink[]; rated?: boolean; onOpen: (id: string) => void }) {
+  return (
+    <table className="w-full text-left">
+      <thead>
+        <tr className="border-b border-line text-sm">
+          <th scope="col" className="py-2 pr-3">#</th>
+          <th scope="col" className="py-2 pr-2">名前</th>
+          {rated && <th scope="col" className="py-2 whitespace-nowrap">評価</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((item, index) => (
+          <tr key={item.id} className="border-b border-line align-top">
+            <td className="py-3 pr-3 tabular-nums">{index + 1}</td>
+            <td className="py-1 pr-2">
+              <button type="button" onClick={() => onOpen(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3">{item.name}</button>
+              <p className="pb-2 text-sm text-muted">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
+            </td>
+            {rated && <td className="py-3">{item.again || '－'}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -75,6 +102,8 @@ export default function AlcoholPage({ user }: { user: User }) {
     window.scrollTo(0, 0);
   };
   const drink = data?.items.find(item => item.id === selected);
+  const wanted = data?.items.filter(item => item.status === '飲みたい') ?? [];
+  const tasted = data?.items.filter(item => item.status !== '飲みたい') ?? [];
 
   if (drink) {
     const details = DETAILS.filter(([key]) => drink[key]);
@@ -129,7 +158,7 @@ export default function AlcoholPage({ user }: { user: User }) {
 
   return (
     <div className="space-y-4">
-      <PageHeading title="お酒" detail={data && <>{data.items.length}件</>} />
+      <PageHeading title="お酒" detail={data && <>{tasted.length}件</>} />
       {!data ? (
         <p role={failed ? 'alert' : 'status'} className="panel px-6 py-8 text-muted">
           {failed ? 'お酒の記録を取得できませんでした。' : 'お酒の記録を読み込んでいます。'}
@@ -137,27 +166,15 @@ export default function AlcoholPage({ user }: { user: User }) {
       ) : data.items.length === 0 ? (
         <p className="panel px-6 py-14 text-center">まだ何もありません。追加は会話で伝えてください。</p>
       ) : (
-        <table className="w-full text-left">
-          <thead>
-            <tr className="border-b border-line text-sm">
-              <th scope="col" className="py-2 pr-3">#</th>
-              <th scope="col" className="py-2 pr-2">名前</th>
-              <th scope="col" className="py-2 whitespace-nowrap">評価</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map(item => (
-              <tr key={item.id} className="border-b border-line align-top">
-                <td className="py-3 pr-3 tabular-nums">{item.number}</td>
-                <td className="py-1 pr-2">
-                  <button type="button" onClick={() => open(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3">{item.name}</button>
-                  <p className="pb-2 text-sm text-muted">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
-                </td>
-                <td className="py-3">{item.again || '－'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+          {tasted.length > 0 && <DrinkTable items={tasted} rated onOpen={open} />}
+          {wanted.length > 0 && (
+            <section>
+              <h2 className="pt-2 font-bold">飲みたい</h2>
+              <DrinkTable items={wanted} onOpen={open} />
+            </section>
+          )}
+        </>
       )}
     </div>
   );

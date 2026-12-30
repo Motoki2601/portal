@@ -12,7 +12,7 @@ const REUSE_MS = 5 * 60000;
 
 const FIELDS = {
   'ひとこと説明': 'summary', 'ラベル表記': 'label', '種類': 'type', '産地': 'origin', '原料': 'ingredient', '度数': 'abv', '味': 'taste',
-  '感想': 'impression', 'また飲みたい': 'again', '日付': 'date', 'お店': 'shop', '値段': 'price',
+  '感想': 'impression', 'また飲みたい': 'again', '日付': 'date', 'お店': 'shop', '値段': 'price', '状態': 'status',
 };
 
 // Fields come before the first "## " heading, so a term explained below can share a field's name.

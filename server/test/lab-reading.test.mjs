@@ -25,6 +25,11 @@ test('sections are read apart from the fields, and only https sources pass', () 
   assert.deepEqual(parsed.sources, [{ title: '良い', url: 'https://example.com/a' }]);
 });
 
+test('a drink not yet tasted carries its status', () => {
+  assert.equal(parseRecord('2000-001', record).status, '');
+  assert.equal(parseRecord('2000-001', `${record}- 状態：飲みたい\n`).status, '飲みたい');
+});
+
 test('lab records and photos require the allowed user', async t => {
   assert.equal(createLabReader(''), null);
   const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), labReader: createLabReader('fixture', fakeGit) });
