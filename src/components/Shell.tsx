@@ -21,7 +21,7 @@ export default function Shell({ view, onNavigate, onSignOut, children }: Props) 
     <div className={fill ? 'flex h-dvh flex-col' : 'contents'}>
       <header className={`border-b border-line bg-white pt-[env(safe-area-inset-top)] ${sides} sm:sticky sm:top-0 sm:z-40`}>
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-8 px-4 sm:h-16 sm:px-6">
-          <p className="font-bold whitespace-nowrap sm:max-md:hidden">マイポータル</p>
+          <p className="font-bold whitespace-nowrap sm:max-md:hidden">PORTAL</p>
 
           {/* スマホでは画面下、広い画面ではヘッダーの中に置く */}
           <nav
