@@ -18,6 +18,7 @@
 - API：`GET /news`（日付の一覧）、`GET /news/{日付}`（HTML）。認証は既存の読み取りと同じ
 - 掲載済みかどうかは、lab の過去のファイルにある出典URLで判定する
 - バケットは米国リージョン（無料枠の対象）
+- iPhoneの画面上部（Dynamic Island）と下部のホームバーは、既存の共通の枠（`Shell.tsx`）の余白を使う。横向きは左右の余白（safe-area-inset-left/right）を追加し、実機で確認する
 
 ## お知らせ
 - 成功：件名 `【Claudeニュース】M/D` または `【Claudeニュース】M/D｜出来事`
