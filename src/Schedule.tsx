@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useApi } from './useApi';
+import StaleNotice from './components/StaleNotice';
 import { japanDay, useJapanDay } from './japanDay';
 
 interface Event { title: string; allDay: boolean; start: string; end: string }
@@ -98,6 +99,7 @@ export default function Schedule({ user }: { user: User }) {
           ))}
         </ul>
       )}
+      {data && failed && <StaleNotice className="px-5 pb-2 text-sm text-muted sm:px-6" />}
       {data && (
         <p className="px-5 pb-4 text-xs text-muted sm:px-6">
           {data.truncated && '件数が多いため一部だけ表示しています。'}{time(data.fetchedAt)} 取得

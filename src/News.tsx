@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { latestNews, useMarkSeen } from './seen';
 import { useApi } from './useApi';
+import StaleNotice from './components/StaleNotice';
 
 const label = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 const failedText = '取得できませんでした。時間をおいて開き直してください。';
@@ -28,6 +29,7 @@ export default function News({ user }: { user: User }) {
       {data && !date && <p className="px-4 py-6 text-muted">直近2週間のまとめはありません。</p>}
       {data && date && (
         <>
+          {failed && <StaleNotice className="px-4 py-2 text-sm sm:px-6" />}
           <ul aria-label="公開した日" className="flex shrink-0 gap-2 overflow-x-auto border-b border-line px-4 py-2 sm:px-6">
             {data.dates.map(item => (
               <li key={item}>

@@ -47,6 +47,6 @@ test('HTTP authentication, origin, validation and uid boundary', async t => {
   assert.equal((await post(body)).status, 200);
   assert(calls.every(uid => uid === 'owner'));
   const preflight = await fetch(url + '/purchase-history', { method: 'OPTIONS', headers: { Origin: 'https://motoki2601.github.io', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
-  assert.equal(preflight.status, 204); assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://motoki2601.github.io');
+  assert.equal(preflight.status, 204); assert.equal(preflight.headers.get('Access-Control-Max-Age'), '7200'); assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), 'https://motoki2601.github.io');
   assert.equal((await get('/arbitrary-db-query', 'owner-token')).status, 404);
 });

@@ -14,6 +14,8 @@ import News from './News';
 import Shell from './components/Shell';
 import { menuOf } from './menu';
 import type { View } from './types';
+import { japanDay } from './japanDay';
+import { loadApi } from './useApi';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -24,10 +26,17 @@ export default function App() {
     setUser(next);
   }), []);
 
-  // Fetch the reading log while the home screen is shown, so that the shelf opens without a wait.
-  // The shelf asks again when it is opened, so a failure here needs no message.
+  // Fetch the lists while the home screen is shown, so that they open without a wait. The others
+  // follow the reading log, so that they do not slow down the home screen. Each page asks again
+  // when it is opened, so a failure here needs no message.
   useEffect(() => {
-    if (user) loadBooks(user).catch(() => {});
+    if (!user) return;
+    let active = true;
+    void loadBooks(user).catch(() => {}).then(() => {
+      if (!active) return;
+      for (const path of ['/life/wishlist', '/life/recipes', '/lab/alcohols']) loadApi(user, path, japanDay(Date.now())).catch(() => {});
+    });
+    return () => { active = false; };
   }, [user]);
 
   // A history entry per menu, so the mobile swipe-back gesture (and the Android back button)

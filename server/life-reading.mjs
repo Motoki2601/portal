@@ -47,6 +47,7 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
   if (!privateKey) return null;
   let saved = null;
   let pending = null;
+  let warming = null;
   function load() {
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
@@ -58,9 +59,13 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
   }
   return {
     now,
+    // Clones when the server starts, before the first request has been authorized. Cloud Run can
+    // pause this between requests until it fails, so a request then clones by itself.
+    warm() { warming ??= load().then(() => {}, () => {}); },
     // A file that is missing or that `parse` rejects drops the saved files, so a corrected
     // file is read at the next request instead of after five minutes.
     async read(paths, parse) {
+      await warming;
       const current = await load();
       try {
         return parse(...paths.map(path => {

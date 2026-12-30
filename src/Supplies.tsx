@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useApi } from './useApi';
+import StaleNotice from './components/StaleNotice';
 
 interface Supply { name: string; date: string; daysLeft: number; confidence: 'medium' | 'high' }
 interface Result { estimatedOn: string; items: Supply[] }
@@ -16,6 +17,7 @@ export default function Supplies({ user }: { user: User }) {
         </p>
       ) : (
         <>
+          {failed && <StaleNotice className="mt-2 text-sm text-muted" />}
           {result.items.length === 0 ? (
             <p className="mt-2 text-sm text-muted">2週間以内の予測はありません。</p>
           ) : (
