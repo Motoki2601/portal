@@ -2,6 +2,8 @@
 
 ![ポータルのシステム構成図](architecture/portal.png)
 
+図にない「ニュース」は、別の流れで動く。定期タスクが記事のHTMLを非公開の lab に書き、GitHub Actions が非公開の Cloud Storage へアップロードする。画面からは受付サーバーがそれを読む。
+
 ## 変更が本番に出るまで
 
 ![変更が本番に出るまでの図](architecture/release.png)
