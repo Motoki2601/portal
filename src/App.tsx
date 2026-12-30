@@ -9,6 +9,7 @@ import ReadingShelf from './ReadingShelf';
 import { keepBooksOf, loadBooks } from './readingRequest';
 import Updates from './Updates';
 import Insights from './Insights';
+import News from './News';
 import Shell from './components/Shell';
 import type { View } from './types';
 
@@ -74,6 +75,7 @@ export default function App() {
         : view === 'updates' ? <Updates key={user.uid} user={user} />
         : view === 'expenses' ? <Expenses key={user.uid} user={user} />
         : view === 'insights' ? <Insights key={user.uid} user={user} />
+        : view === 'news' ? <News key={user.uid} user={user} />
         : <Portal key={user.uid} user={user} onOpen={openView} />}
     </Shell>
   );

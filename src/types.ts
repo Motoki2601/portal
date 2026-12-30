@@ -38,4 +38,4 @@ export interface Update {
   sources?: { title: string; url: string }[]; // 画面がAPIより先に公開された間は届かない
 }
 
-export type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf' | 'updates' | 'insights' | 'expenses';
+export type View = 'portal' | 'wishlist' | 'recipes' | 'reading-shelf' | 'updates' | 'insights' | 'expenses' | 'news';

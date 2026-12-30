@@ -60,9 +60,9 @@ test('home shows the three latest updates and repeats no destination of the menu
   const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
   assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
   const buttons = [...view.container.querySelectorAll('button')];
-  assert.equal(buttons.length, 3);
+  assert.equal(buttons.length, 4);
   for (const target of buttons) await act(async () => target.click());
-  assert.deepEqual(opened, ['updates', 'insights', 'expenses']);
+  assert.deepEqual(opened, ['updates', 'news', 'insights', 'expenses']);
 });
 
 test('expense page keeps missing weeks blank and switches between saved reports', async t => {
