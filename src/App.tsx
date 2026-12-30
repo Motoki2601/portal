@@ -87,7 +87,7 @@ export default function App() {
   if (!user) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-8 px-6">
-        <h1 className="text-[1.75rem] font-bold">マイポータル</h1>
+        <h1 className="text-[1.75rem] font-bold">PORTAL</h1>
         <button type="button" onClick={() => signInWithPopup(auth, googleProvider)} className="btn btn-solid px-8">
           Googleでログイン
         </button>

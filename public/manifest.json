@@ -1,6 +1,6 @@
 {
-  "name": "マイポータル",
-  "short_name": "ポータル",
+  "name": "PORTAL",
+  "short_name": "PORTAL",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
