@@ -6,8 +6,7 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
-const LAB = 'git@github.com:Motoki2601/lab.git';
-const LIFE = 'git@github.com:Motoki2601/Personal-OS-Life.git';
+const REPOSITORY = 'git@github.com:Motoki2601/Personal-OS-Life.git';
 const RECORDS = 'alcohols/records';
 const READERS = 4;
 const REUSE_MS = 5 * 60000;
@@ -43,9 +42,9 @@ export function parseRecord(id, text) {
   return record;
 }
 
-// The repositories, branch and folder are fixed here; request input never reaches git.
-async function cloneRecords(repository, privateKey, run) {
-  const directory = await mkdtemp(join(tmpdir(), 'lab-reading-'));
+// The repository, branch and folder are fixed here; request input never reaches git.
+async function cloneRecords(privateKey, run) {
+  const directory = await mkdtemp(join(tmpdir(), 'alcohol-reading-'));
   try {
     const key = join(directory, 'key');
     const hosts = join(directory, 'known_hosts');
@@ -53,7 +52,7 @@ async function cloneRecords(repository, privateKey, run) {
     await writeFile(hosts, hostKey, { mode: 0o600 });
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
     const repo = join(directory, 'repo');
-    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', repository, repo], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
+    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', REPOSITORY, repo], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
     const git = async (args, encoding = 'utf8') => (await run('git', ['-C', repo, ...args], { env, timeout: 10000, maxBuffer: 4 * 1024 * 1024, encoding })).stdout;
     const paths = (await git(['ls-tree', '-r', '--name-only', 'HEAD', '--', RECORDS])).split('\n');
     const known = new Set(paths);
@@ -80,7 +79,7 @@ async function cloneRecords(repository, privateKey, run) {
 
 // Records and photos stay in this instance's memory for five minutes. A failed clone is not kept.
 // Callers must authorize every request before they get here.
-function createReader(repository, privateKey, run = exec, now = () => new Date()) {
+export function createAlcoholReader(privateKey, run = exec, now = () => new Date()) {
   if (!privateKey) return null;
   let saved = null;
   let pending = null;
@@ -88,7 +87,7 @@ function createReader(repository, privateKey, run = exec, now = () => new Date()
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
     if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
-    pending ??= cloneRecords(repository, privateKey, run)
+    pending ??= cloneRecords(privateKey, run)
       .then(records => (saved = { ...records, startedAt }))
       .finally(() => { pending = null; });
     return pending;
@@ -98,7 +97,3 @@ function createReader(repository, privateKey, run = exec, now = () => new Date()
     async photo(id) { return (await load()).photos.get(id) ?? null; },
   };
 }
-
-// The records are moving from lab to life (specs/005-alcohol-from-life). Both are read until the page has switched.
-export const createLabReader = (...options) => createReader(LAB, ...options);
-export const createLifeAlcoholReader = (...options) => createReader(LIFE, ...options);
