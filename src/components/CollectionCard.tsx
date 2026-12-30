@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ExternalLink } from 'lucide-react';
 import Rank from './Rank';
 
@@ -13,17 +13,22 @@ interface Props {
   notes: { label: string; text: string }[];
   done: boolean;
   doneLabel: string;
+  badge?: string;
+  children?: ReactNode; // メモと違い、開かなくても出す
 }
 
 export default function CollectionCard({
-  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel,
+  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel, badge, children,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
   const filled = notes.filter(note => note.text);
 
   return (
     <article className={`panel p-5 ${done ? 'bg-subtle' : ''}`}>
-      <Rank label={rankLabel} value={rank} />
+      <div className="flex items-center justify-between gap-3">
+        <Rank label={rankLabel} value={rank} />
+        {badge && <p className="rounded-sm border border-line px-1.5 text-xs font-bold">{badge}</p>}
+      </div>
       <div className="mt-2 flex items-start justify-between gap-4">
         <h2 className={`min-w-0 text-lg leading-snug font-bold wrap-anywhere ${done ? 'text-muted line-through' : ''}`}>{name}</h2>
         {price && <p className="shrink-0 text-lg leading-snug font-bold tabular-nums">{price}</p>}
@@ -33,6 +38,7 @@ export default function CollectionCard({
           {tags.map(t => <li key={t} className="rounded-sm border border-line px-1.5 text-xs text-muted">#{t}</li>)}
         </ul>
       )}
+      {children}
 
       {expanded && (
         <dl className="mt-4 space-y-3 text-sm">

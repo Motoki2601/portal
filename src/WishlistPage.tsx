@@ -5,6 +5,7 @@ import { useApi } from './useApi';
 import CollectionPage from './components/CollectionPage';
 import ItemCard from './components/ItemCard';
 import FilterBar from './components/FilterBar';
+import { isClosed } from './wishStatus';
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'rank', label: '優先度順' },
@@ -28,7 +29,7 @@ export default function WishlistPage({ user }: Props) {
 
   const filtered = useMemo(() => {
     let list = items;
-    if (!showPurchased) list = list.filter(i => !i.purchased);
+    if (!showPurchased) list = list.filter(i => !isClosed(i));
     if (selectedTag) list = list.filter(i => i.tags.includes(selectedTag));
     return [...list].sort((a, b) => {
       if (sortKey === 'rank') return b.rank - a.rank;
@@ -38,9 +39,10 @@ export default function WishlistPage({ user }: Props) {
     });
   }, [items, selectedTag, sortKey, showPurchased]);
 
-  const totalPrice = filtered
-    .filter(i => !i.purchased && i.price > 0)
-    .reduce((sum, i) => sum + i.price, 0);
+  const open = filtered.filter(i => !isClosed(i));
+  const totalPrice = open.reduce((sum, i) => sum + i.price, 0);
+  const unpriced = open.filter(i => i.price === 0).length;
+  const summary = [totalPrice > 0 && `合計 ¥${totalPrice.toLocaleString()}`, unpriced > 0 && `値段未定 ${unpriced}件`].filter(Boolean).join('、');
 
   return (
     <CollectionPage
@@ -55,14 +57,14 @@ export default function WishlistPage({ user }: Props) {
           selectedTag={selectedTag}
           sortOptions={SORT_OPTIONS}
           sortKey={sortKey}
-          doneLabel="購入済みも表示"
+          doneLabel="買った・やめたも表示"
           showDone={showPurchased}
           onTagChange={setSelectedTag}
           onSortChange={setSortKey}
           onShowDoneChange={setShowPurchased}
         />
       }
-      summary={totalPrice > 0 && `合計 ¥${totalPrice.toLocaleString()}`}
+      summary={summary}
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => <ItemCard key={item.id} item={item} />)}
