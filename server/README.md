@@ -203,11 +203,9 @@ save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存s
 
 One clone reads the files of all these routes. Each instance keeps them in memory for five minutes, and simultaneous requests, to the same or different routes, share one clone. A file that is missing or unusable fails only its own route, and the next request clones again. The first clone starts with the instance, before any request, and its result is served only to authorized requests. An update to Life can therefore take up to five minutes to appear. Authentication, days left and snoozing are still evaluated on every request, and failures are not kept. When a file cannot be used, the log entry (`code: INTERNAL`) has a `reason` with the file, entry number and field, never the content; the response does not.
 
-## Lab reading
+## Alcohol reading
 
-`GET /lab/alcohols` returns the records under `alcohols/records/` on the main branch of the private lab repository, and `GET /lab/alcohols/{id}/photo` returns one photo. Both use the same authentication as Life reading. Records and photos stay in memory for five minutes. A photo over 4 MiB cannot be shown, but the list still can. Configure `LAB_GITHUB_DEPLOY_KEY` with a read-only deploy key of that repository through Secret Manager; never include it in client assets, Git, or logs.
-
-The records are moving to Life (`specs/005-alcohol-from-life/`). `GET /life/alcohols` and `GET /life/alcohols/{id}/photo` answer in the same way from `alcohols/records/` in the Life repository, with `LIFE_GITHUB_DEPLOY_KEY` and a clone of their own. The lab routes stay until the page has switched.
+`GET /life/alcohols` returns the records under `alcohols/records/` on the main branch of the Life repository, and `GET /life/alcohols/{id}/photo` returns one photo. Both use the same authentication and `LIFE_GITHUB_DEPLOY_KEY` as Life reading, with a clone of their own. Records and photos stay in memory for five minutes. A photo over 4 MiB cannot be shown, but the list still can.
 
 ## Calendar
 
