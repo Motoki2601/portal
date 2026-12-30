@@ -260,9 +260,19 @@ test('wishlist and recipes come from their own file with every item unchanged', 
   assert.equal(git.clones, 2);
 });
 
+const candidate = { name: '架空の候補', url: '', price: 0, checkedOn: '2026-01-31' };
+
+test('a wish may add a status, a reason, a next step and candidates', async () => {
+  const wishes = [wish, { ...wish, id: 'b', status: 'comparing', why: '理由', next: '次', candidates: [candidate] }, { ...wish, id: 'c', status: 'bought', purchased: true }];
+  const read = createLifeWishlistReader(createLifeSource('fixture', fakeGit({ 'lists/wishlist.json': JSON.stringify(wishes) }).run));
+  assert.deepEqual(await read(), { items: wishes });
+});
+
 test('an unusable list is a failure, not a result to keep', async () => {
   const changes = [{ id: ' ' }, { name: '' }, { url: 'javascript:alert(1)' }, { url: 'https://' }, { tags: 'x' }, { tags: [''] }, { rank: 0 }, { rank: 2.5 }, { rank: '3' },
-    { price: '1' }, { price: -1 }, { purchased: 'true' }, { memo: null }, { createdAt: '2026-12-29' }, { updatedAt: 'x' }, { memo: undefined }, { cooked: true }];
+    { price: '1' }, { price: -1 }, { purchased: 'true' }, { memo: null }, { createdAt: '2026-12-29' }, { updatedAt: 'x' }, { memo: undefined }, { cooked: true },
+    { status: 'other' }, { status: 'bought' }, { status: 'dropped', purchased: true }, { why: 1 }, { next: null }, { candidates: {} }, { candidates: [null] },
+    ...[{ name: '' }, { url: 'javascript:alert(1)' }, { price: -1 }, { checkedOn: '2026-02-30' }, { shop: 'x' }, { price: undefined }].map(change => ({ candidates: [{ ...candidate, ...change }] }))];
   const broken = ['{', '{}', '[null]', JSON.stringify([wish, wish]), ...changes.map(change => JSON.stringify([wish, { ...wish, id: 'b', ...change }]))];
   const git = fakeGit({});
   const read = createLifeWishlistReader(createLifeSource('fixture', git.run));

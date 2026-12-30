@@ -55,6 +55,30 @@ test('wishlist sorts, filters and shows bought items only when asked, with nothi
   assert(view.text().includes('1行目\n2行目'));
 });
 
+test('wishlist shows each state, the reason, the next step and candidates without opening a card', async t => {
+  const wish = (name, extra) => entry(name, { price: 0, purchased: false, ...extra });
+  const view = await open(t, WishlistPage, '/life/wishlist', [
+    wish('架空の器', { status: 'comparing', why: '理由の例', next: '次の例', candidates: [
+      { name: '候補A', url: 'https://example.com/a', price: 1200, checkedOn: '2026-01-31' },
+      { name: '候補B', url: '', price: 0, checkedOn: '2026-01-31' },
+    ] }),
+    wish('架空の棚', { price: 500, status: 'decided' }),
+    wish('架空の布'),
+    wish('架空の箱', { status: 'bought', purchased: true, price: 100 }),
+    wish('架空の傘', { status: 'dropped' }),
+  ]);
+  assert.deepEqual(view.names(), ['架空の器', '架空の棚', '架空の布']);
+  for (const text of ['比較中', '買うと決めた', '気になる', '理由の例', '次の例', '候補A', '¥1,200（2026-01-31確認）', '値段未定（2026-01-31確認）', '合計 ¥500、値段未定 2件']) {
+    assert(view.text().includes(text), text);
+  }
+  assert.equal(view.get('候補A：商品ページを開く').href, 'https://example.com/a');
+  assert.equal(view.get('候補B：商品ページを開く'), null);
+  await view.change(view.done());
+  assert.deepEqual(view.names(), ['架空の器', '架空の棚', '架空の布', '架空の箱', '架空の傘']);
+  assert(view.text().includes('買った') && view.text().includes('やめた'));
+  assert(view.text().includes('合計 ¥500、値段未定 2件'));
+});
+
 test('recipes show ingredients and cooked dishes only when asked', async t => {
   const recipe = (name, extra) => entry(name, { ingredients: '', cooked: false, ...extra });
   const view = await open(t, RecipePage, '/life/recipes', [recipe('汁物', { ingredients: '水' }), recipe('焼き物', { rank: 4, cooked: true })]);

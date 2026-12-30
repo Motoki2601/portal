@@ -148,17 +148,29 @@ const LIST_FIELDS = {
   id: isName, name: isName, url: isLink, tags: value => Array.isArray(value) && value.every(isName),
   rank: value => Number.isInteger(value) && value >= 1 && value <= 5, memo: isText, createdAt: isTime, updatedAt: isTime,
 };
-const WISH_FIELDS = { ...LIST_FIELDS, price: value => Number.isFinite(value) && value >= 0, purchased: isFlag };
+const isPrice = value => Number.isFinite(value) && value >= 0;
+const isDate = value => isText(value) && /^\d{4}-\d\d-\d\d$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
+const CANDIDATE_FIELDS = { name: isName, url: isLink, price: isPrice, checkedOn: isDate };
+const isCandidate = entry => Object.keys(entry ?? {}).length === Object.keys(CANDIDATE_FIELDS).length &&
+  Object.entries(CANDIDATE_FIELDS).every(([name, valid]) => valid(entry[name]));
+const STATUSES = ['interested', 'comparing', 'decided', 'bought', 'dropped'];
+const WISH_FIELDS = { ...LIST_FIELDS, price: isPrice, purchased: isFlag };
+// Items written before these fields existed have none of them.
+const WISH_OPTIONAL = {
+  status: (value, entry) => STATUSES.includes(value) && entry.purchased === (value === 'bought'),
+  why: isText, next: isText, candidates: value => Array.isArray(value) && value.every(isCandidate),
+};
 const RECIPE_FIELDS = { ...LIST_FIELDS, ingredients: isText, cooked: isFlag };
 
-// The same rules as check_records.py in life. Every field is required and one unusable entry fails
+// The same rules as check_records.py in life. Every field but the optional ones is required and one unusable entry fails
 // the whole read, so a mistake made while editing is noticed instead of hiding or changing an item.
-function parseList(text, fields) {
+function parseList(text, fields, optional = {}) {
   const entries = JSON.parse(text);
   if (!Array.isArray(entries)) throw Error('A list must be an array');
   const names = Object.keys(fields);
   entries.forEach((entry, index) => {
-    const wrong = names.find(name => !fields[name](entry?.[name])) ?? Object.keys(entry).find(name => !names.includes(name));
+    const wrong = names.find(name => !fields[name](entry?.[name])) ??
+      Object.keys(entry).find(name => !names.includes(name) && !(Object.hasOwn(optional, name) && optional[name](entry[name], entry)));
     if (wrong !== undefined) throw Error(`Unusable field in entry ${index + 1}`);
   });
   if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw Error('Repeated id in a list');
@@ -166,7 +178,7 @@ function parseList(text, fields) {
 }
 
 export function createLifeWishlistReader(source) {
-  return source && (() => source.read([WISHLIST], text => parseList(text, WISH_FIELDS)));
+  return source && (() => source.read([WISHLIST], text => parseList(text, WISH_FIELDS, WISH_OPTIONAL)));
 }
 
 export function createLifeRecipesReader(source) {

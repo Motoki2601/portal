@@ -1,3 +1,12 @@
+export type WishStatus = 'interested' | 'comparing' | 'decided' | 'bought' | 'dropped';
+
+export interface WishCandidate {
+  name: string;
+  url: string;
+  price: number; // 0は不明
+  checkedOn: string; // YYYY-MM-DD
+}
+
 export interface WishItem {
   id: string;
   name: string;
@@ -7,6 +16,10 @@ export interface WishItem {
   rank: number; // 1〜5 (5が最高)
   memo: string;
   purchased: boolean;
+  status?: WishStatus;
+  why?: string;
+  next?: string;
+  candidates?: WishCandidate[];
   createdAt: string;
   updatedAt: string;
 }
