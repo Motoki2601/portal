@@ -188,3 +188,20 @@ test('when the new day cannot be fetched, the last data is shown for the new day
   assert(schedule.text().includes('12/28(月) 23:59 取得'));
   assert(supplies.text().includes('あと2日'));
 });
+
+test('supplies of an earlier visit do not say that nothing is due now', async t => {
+  start('2026-12-28T10:00:00');
+  const api = serve();
+  window.localStorage.setItem('portal-today:1', JSON.stringify({ uid: 'A', results: { '/life/supplies': { estimatedOn: '2026-12-10', items: [] } } }));
+  const view = mount(Supplies);
+  t.after(view.unmount);
+  await view.render({ user: null });
+  assert(view.text().includes('前回の取得時は、2週間以内の予測はありませんでした。'));
+  api.down = true;
+  await view.render({ user });
+  assert(view.text().includes('前回の取得時は') && view.text().includes('前回の内容を表示しています'));
+  globalThis.fetch = async () => Response.json({ estimatedOn: '2026-12-28', items: [] });
+  await show('hidden');
+  await show('visible');
+  assert(view.text().includes('2週間以内の予測はありません。') && !view.text().includes('前回'));
+});

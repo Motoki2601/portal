@@ -25,7 +25,8 @@ export default function Supplies({ user }: { user: User | null }) {
         <>
           {failed && <StaleNotice className="mt-2 text-sm text-muted" />}
           {result.items.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">2週間以内の予測はありません。</p>
+            // An earlier answer covers two weeks from its own day, so it cannot say that nothing is due now.
+            <p className="mt-2 text-sm text-muted">{previous ? '前回の取得時は、2週間以内の予測はありませんでした。' : '2週間以内の予測はありません。'}</p>
           ) : (
             <ul className="mt-2 divide-y divide-line">
               {result.items.map(item => (
