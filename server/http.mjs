@@ -20,7 +20,7 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (!origin) throw invalid('Origin is required for preflight');
         const requestedHeaders = (req.headers['access-control-request-headers'] ?? '').toLowerCase().split(',').map(v => v.trim()).filter(Boolean);
         if (requestedHeaders.some(h => !['authorization', 'content-type'].includes(h)) || !['GET', 'POST'].includes(req.headers['access-control-request-method'])) throw invalid('Unsupported preflight');
-        res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' }); res.end(); return;
+        res.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '7200' }); res.end(); return;
       }
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'GET' && url.pathname === '/health') { send(200, { status: 'ok' }); return; }

@@ -162,3 +162,31 @@ test('app: back and forward restore the drink that was open', async t => {
   await move(1);
   assert(view.text().includes('また飲みたい'));
 });
+
+test('API: a screen opened again shows its last result at once, then the new one, and keeps it on failure', async t => {
+  const requests = holdRequests();
+  const a = user('A');
+  const open = async who => {
+    const view = recordHook(props => useApi(props.user, props.path));
+    await view.render({ user: who, path: '/x' });
+    return view;
+  };
+  let view = await open(a);
+  await requests[0].succeed('old');
+  await view.unmount();
+  view = await open(a);
+  assert.deepEqual(view.renders[0], { data: 'old', failed: false });
+  await requests[1].succeed('new');
+  assert.deepEqual(view.last(), { data: 'new', failed: false });
+  await view.unmount();
+  view = await open(a);
+  await requests[2].refuse();
+  assert.deepEqual(view.last(), { data: 'new', failed: true });
+  await view.unmount();
+  // Neither another user nor a later sign-in of the same user sees it.
+  for (const next of [user('B'), user('A')]) {
+    view = await open(next);
+    t.after(view.unmount);
+    assert.deepEqual(view.last(), { data: null, failed: false });
+  }
+});

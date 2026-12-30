@@ -2,17 +2,23 @@ import { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { latestNews, useMarkSeen } from './seen';
 import { useApi } from './useApi';
+import StaleNotice from './components/StaleNotice';
 
 const label = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 const failedText = '取得できませんでした。時間をおいて開き直してください。';
 
 /** Shows the page as it was built. No scripts and no access to the portal; links open in a new tab. */
-function Page({ user, date, dates }: { user: User; date: string; dates: string[] }) {
+function Page({ user, date, dates, datesFailed }: { user: User; date: string; dates: string[]; datesFailed: boolean }) {
   const { data, failed } = useApi<{ html: string }>(user, `/news/${date}`);
   // Only the newest page counts as having seen the news.
   useMarkSeen(user.uid, 'news', data && date === dates[0] ? latestNews({ dates }) : null);
   if (!data) return failed ? <p role="alert" className="px-4 py-6">{failedText}</p> : <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>;
-  return <iframe title={`${label(date)}のニュース`} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={data.html} className="block min-h-0 w-full flex-1" />;
+  return (
+    <>
+      {(failed || datesFailed) && <StaleNotice className="px-4 py-2 text-sm sm:px-6" />}
+      <iframe title={`${label(date)}のニュース`} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={data.html} className="block min-h-0 w-full flex-1" />
+    </>
+  );
 }
 
 export default function News({ user }: { user: User }) {
@@ -38,7 +44,7 @@ export default function News({ user }: { user: User }) {
               </li>
             ))}
           </ul>
-          <Page key={date} user={user} date={date} dates={data.dates} />
+          <Page key={date} user={user} date={date} dates={data.dates} datesFailed={failed} />
         </>
       )}
     </div>

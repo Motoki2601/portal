@@ -14,20 +14,36 @@ import News from './News';
 import Shell from './components/Shell';
 import { menuOf } from './menu';
 import type { View } from './types';
+import { japanDay } from './japanDay';
+import { loadApi } from './useApi';
+import { hasSavedToday, keepSavedTodayOf } from './savedToday';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [view, setView] = useState<View>('today');
+  const [savedToday] = useState(hasSavedToday);
 
   useEffect(() => onAuthStateChanged(auth, next => {
     keepBooksOf(next?.uid);
     setUser(next);
   }), []);
 
-  // Fetch the reading log while the home screen is shown, so that the shelf opens without a wait.
-  // The shelf asks again when it is opened, so a failure here needs no message.
+  // An effect, so that it runs after the screens of the previous user have stopped writing.
   useEffect(() => {
-    if (user) loadBooks(user).catch(() => {});
+    if (user !== undefined) keepSavedTodayOf(user?.uid);
+  }, [user]);
+
+  // Fetch the lists while the home screen is shown, so that they open without a wait. The others
+  // follow the reading log, so that they do not slow down the home screen. Each page asks again
+  // when it is opened, so a failure here needs no message.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void loadBooks(user).catch(() => {}).then(() => {
+      if (!active) return;
+      for (const path of ['/life/wishlist', '/life/recipes', '/lab/alcohols']) loadApi(user, path, japanDay(Date.now())).catch(() => {});
+    });
+    return () => { active = false; };
   }, [user]);
 
   // A history entry per menu, so the mobile swipe-back gesture (and the Android back button)
@@ -49,6 +65,16 @@ export default function App() {
     }
     window.scrollTo(0, 0);
   };
+
+  // Someone was signed in at the last visit: show what was kept while the login is checked.
+  if (user === undefined && savedToday) {
+    return (
+      <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
+        {view === 'today' ? <Portal user={null} onOpen={openView} />
+          : <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>}
+      </Shell>
+    );
+  }
 
   if (user === undefined) {
     return (

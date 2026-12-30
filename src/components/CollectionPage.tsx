@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import PageHeading from './PageHeading';
+import StaleNotice from './StaleNotice';
 
 interface Props {
   title: string;
@@ -23,6 +24,7 @@ export default function CollectionPage({ title, itemCount, totalCount, ready, fa
       {!ready && <p role={failed ? 'alert' : 'status'} className="panel px-6 py-8 text-muted">
         {failed ? 'Lifeから取得できませんでした。時間をおいても直らないときは、Lifeのファイルの形式を確認してください。' : 'Lifeからリストを読み込んでいます。'}
       </p>}
+      {ready && failed && <StaleNotice />}
       {totalCount > 0 && filterBar}
 
       {!ready ? null : itemCount === 0 ? (

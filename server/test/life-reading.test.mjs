@@ -322,3 +322,27 @@ test('expense summaries require complete Sunday weeks, matching totals and only 
   }
   await assert.rejects(read([week, week]));
 });
+
+test('the clone made at startup serves the first request, and its failure does not reach a request', async () => {
+  const git = fakeGit({ 'notes/reading_log.md': 'sample' });
+  let open; git.gate = new Promise(resolve => { open = resolve; });
+  const source = createLifeSource('fixture', git.run);
+  source.warm();
+  const first = createLifeReadingReader(source)();
+  open();
+  assert.equal(await first, 'sample');
+  assert.equal(git.clones, 1);
+
+  const broken = fakeGit({ 'notes/reading_log.md': 'sample' });
+  broken.broken = true;
+  broken.gate = new Promise(resolve => { open = resolve; });
+  const other = createLifeSource('fixture', broken.run);
+  other.warm();
+  const second = createLifeReadingReader(other)();
+  while (broken.clones === 0) await new Promise(resolve => setTimeout(resolve, 1));
+  open();
+  await new Promise(resolve => setImmediate(resolve));
+  broken.broken = false;
+  assert.equal(await second, 'sample');
+  assert.equal(broken.clones, 2);
+});

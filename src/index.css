@@ -1,10 +1,10 @@
 @import "tailwindcss";
-@import "@fontsource-variable/noto-sans-jp";
 
 /* 寸法・文字組み・罫線・フォーカス表示は、デジタル庁デザインシステムの
    トークンとサンプル部品を参考にしている。色は無彩色とアクセント1色だけを使う。 */
 @theme {
-  --font-sans: 'Noto Sans JP Variable', 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+  /* 端末に入っている書体だけを使う。配信すると、文字が出てから整うまで1秒近くかかる */
+  --font-sans: 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', Meiryo, sans-serif;
   --color-accent: #0069d1;
   --color-accent-dark: color-mix(in oklab, var(--color-accent) 80%, black);
   --color-ink: #1a1a1a;

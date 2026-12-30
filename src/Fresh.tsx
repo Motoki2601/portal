@@ -9,12 +9,12 @@ const label = (date: string) => /^\d{4}-\d\d-\d\d$/.test(date)
   : date.replace('（', '(').replace('）', ')'); // The report's heading, written like the other dates.
 
 /** The reports that changed since this device last showed them. */
-export default function Fresh({ user, onOpen }: { user: User; onOpen: (view: View) => void }) {
+export default function Fresh({ user, onOpen }: { user: User | null; onOpen: (view: View) => void }) {
   const news = useApi<{ dates: string[] }>(user, '/news');
   const updates = useApi<{ items: Update[] }>(user, '/life/updates');
   const expenses = useApi<{ weeks: { end: string }[] }>(user, '/life/expenses');
   const insights = useApi<{ html: string }>(user, '/life/insights');
-  const seen = readSeen(user.uid);
+  const seen = user ? readSeen(user.uid) : {};
 
   const sources = [
     { kind: 'news', name: 'ニュース', result: news, latest: latestNews(news.data) },

@@ -20,6 +20,7 @@ const show = state => act(async () => { visibility = state; document.dispatchEve
 beforeEach(() => { visibility = 'visible'; });
 afterEach(() => {
   mock.timers.reset();
+  window.localStorage.clear();
   globalThis.fetch = realFetch;
   if (realZone === undefined) delete process.env.TZ; else process.env.TZ = realZone;
 });
@@ -144,14 +145,15 @@ test('a computer that slept through midnight with the page visible notices withi
   assert.equal(api.calls.length, 2);
 });
 
-test('when the new day cannot be fetched, nothing of the old day remains', async t => {
+test('when the new day cannot be fetched, the last data is shown for the new day and marked as such', async t => {
   start('2026-12-28T23:59:00');
   const api = serve([timed('会議', '2026-12-28T10:00', '2026-12-28T11:00')]);
   const schedule = await open(t, Schedule), supplies = await open(t, Supplies);
   assert(schedule.text().includes('会議'));
   api.down = true;
   await pass(60000);
-  for (const view of [schedule, supplies]) assert(view.text().endsWith('取得できませんでした。'));
+  for (const view of [schedule, supplies]) assert(view.text().includes('前回の内容を表示しています'));
   assert(!schedule.text().includes('会議'));
-  assert(!supplies.text().includes('洗剤'));
+  assert(schedule.text().includes('12/28(月) 23:59 取得'));
+  assert(supplies.text().includes('あと2日'));
 });

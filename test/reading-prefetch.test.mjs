@@ -96,3 +96,22 @@ test('books of A, finished or still loading, never reach B or a later session', 
   await signIn('B');
   assert(!view.text().includes('Bの本'));
 });
+
+test('the other lists are fetched after the reading log, and not after signing out', async t => {
+  const { requests, signIn } = await open(t);
+  const lists = [];
+  const inner = globalThis.fetch;
+  globalThis.fetch = (url, options) => {
+    const { pathname } = new URL(url);
+    if (['/life/wishlist', '/life/recipes', '/lab/alcohols'].includes(pathname)) lists.push(pathname);
+    return inner(url, options);
+  };
+  await signIn('A');
+  await signIn(null);
+  await requests[0].succeed('本');
+  assert.deepEqual(lists, []);
+  await signIn('A');
+  assert.deepEqual(lists, []);
+  await requests[1].succeed('本');
+  assert.deepEqual(lists, ['/life/wishlist', '/life/recipes', '/lab/alcohols']);
+});

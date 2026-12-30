@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { API, useApi } from './useApi';
 import PageHeading from './components/PageHeading';
+import StaleNotice from './components/StaleNotice';
 
 // The fields added later are optional: an older API does not send them.
 interface Drink {
@@ -159,6 +160,7 @@ export default function AlcoholPage({ user }: { user: User }) {
   return (
     <div className="space-y-4">
       <PageHeading title="お酒" detail={data && <>{tasted.length}件</>} />
+      {data && failed && <StaleNotice />}
       {!data ? (
         <p role={failed ? 'alert' : 'status'} className="panel px-6 py-8 text-muted">
           {failed ? 'お酒の記録を取得できませんでした。' : 'お酒の記録を読み込んでいます。'}

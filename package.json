@@ -7,11 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test test/uid-isolation.test.mjs test/schedule-day.test.mjs test/updates.test.mjs test/lists.test.mjs test/reading-prefetch.test.mjs test/news.test.mjs test/navigation.test.mjs",
+    "test": "node --test test/uid-isolation.test.mjs test/schedule-day.test.mjs test/updates.test.mjs test/lists.test.mjs test/reading-prefetch.test.mjs test/news.test.mjs test/navigation.test.mjs test/saved-today.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-jp": "^6.0.0",
     "firebase": "^12.18.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"

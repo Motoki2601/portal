@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
 import { latestExpenses, useMarkSeen } from './seen';
 import { useApi } from './useApi';
+import StaleNotice from './components/StaleNotice';
 
 type Week = {
   start: string; end: string; total: number; previous: number;
@@ -138,7 +139,8 @@ export default function Expenses({ user }: { user: User }) {
   useMarkSeen(user.uid, 'expenses', latestExpenses(data));
   return <div className="space-y-4 pb-8">
     <PageHeading title="家計レポート" detail="マネーフォワード ME・日曜から土曜までの支出" />
-    {failed ? <p role="alert">家計レポートを取得できませんでした。時間をおいて開き直してください。</p>
+    {data && failed && <StaleNotice />}
+    {!data && failed ? <p role="alert">家計レポートを取得できませんでした。時間をおいて開き直してください。</p>
       : !data ? <p role="status">読み込み中…</p>
       : data.weeks.length ? <History weeks={data.weeks} /> : <p>保存済みの週はありません。</p>}
   </div>;
