@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test test/uid-isolation.test.mjs test/schedule-day.test.mjs test/updates.test.mjs test/lists.test.mjs test/reading-prefetch.test.mjs test/news.test.mjs test/navigation.test.mjs",
+    "test": "node --test test/uid-isolation.test.mjs test/schedule-day.test.mjs test/updates.test.mjs test/lists.test.mjs test/reading-prefetch.test.mjs test/news.test.mjs test/navigation.test.mjs test/saved-today.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

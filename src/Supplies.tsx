@@ -1,12 +1,18 @@
 import type { User } from 'firebase/auth';
-import { useApi } from './useApi';
+import { useJapanDay } from './japanDay';
+import { useSavedApi } from './savedToday';
 import StaleNotice from './components/StaleNotice';
 
 interface Supply { name: string; date: string; daysLeft: number; confidence: 'medium' | 'high' }
 interface Result { estimatedOn: string; items: Supply[] }
 
-export default function Supplies({ user }: { user: User }) {
-  const { data: result, failed } = useApi<Result>(user, '/life/supplies');
+export default function Supplies({ user }: { user: User | null }) {
+  const { data, failed, previous } = useSavedApi<Result>(user, '/life/supplies');
+  const today = useJapanDay();
+  // The days left were counted on the day of the request, so those of an earlier visit are counted again.
+  const result = data && previous
+    ? { ...data, items: data.items.map(item => ({ ...item, daysLeft: Math.round((Date.parse(item.date) - Date.parse(today)) / 86400000) })) }
+    : data;
 
   return (
     <section aria-labelledby="supplies" className="panel p-5 sm:px-6">
@@ -32,7 +38,7 @@ export default function Supplies({ user }: { user: User }) {
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-muted">購入履歴からの推定（{result.estimatedOn} 時点）</p>
+          <p className="mt-2 text-xs text-muted">購入履歴からの推定（{result.estimatedOn} 時点）{previous && !failed && '・前回の内容、更新中…'}</p>
         </>
       )}
     </section>

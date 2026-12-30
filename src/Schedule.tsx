@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { useApi } from './useApi';
+import { useSavedApi } from './savedToday';
 import StaleNotice from './components/StaleNotice';
 import { japanDay, useJapanDay } from './japanDay';
 
@@ -22,13 +22,14 @@ function describe(event: Event, today: string) {
   // The end is exclusive: an event that ends at midnight belongs to the day before.
   const last = end > start ? japanDay(end - 1) : first;
   const day = first < today ? today : first;
-  if (event.allDay) return { day, when: '終日', period: first === last ? null : `${dateLabel(first)}〜${dateLabel(last)}` };
+  if (event.allDay) return { day, last, when: '終日', period: first === last ? null : `${dateLabel(first)}〜${dateLabel(last)}` };
 
   const from = time(event.start);
   const until = japanDay(end) === last ? time(event.end) : '24:00';
-  if (first === last) return { day, when: `${from}–${until}`, period: null };
+  if (first === last) return { day, last, when: `${from}–${until}`, period: null };
   return {
     day,
+    last,
     when: day === first ? `${from}–` : day === last ? `–${until}` : '継続中',
     period: `${dateLabel(first)} ${from}〜${dateLabel(last)} ${until}`,
   };
@@ -50,16 +51,18 @@ function EventList({ events }: { events: Row[] }) {
   );
 }
 
-export default function Schedule({ user }: { user: User }) {
-  const { data, failed } = useApi<Result>(user, '/calendar/events');
+export default function Schedule({ user }: { user: User | null }) {
+  const { data, failed, previous } = useSavedApi<Result>(user, '/calendar/events');
   const currentDay = useJapanDay();
-  const today = data ? japanDay(Date.parse(data.fetchedAt)) : currentDay;
+  const today = data && !previous ? japanDay(Date.parse(data.fetchedAt)) : currentDay;
   const tomorrow = japanDay(midnight(today) + 86400000);
 
-  // An event that started earlier and is still running is listed under today.
+  // An event that started earlier and is still running is listed under today. Data of an earlier
+  // visit can also hold events that are over by now.
   const days = new Map<string, Row[]>();
   for (const event of data?.events ?? []) {
-    const { day, when, period } = describe(event, today);
+    const { day, last, when, period } = describe(event, today);
+    if (last < today) continue;
     days.set(day, [...(days.get(day) ?? []), { title: event.title, when, period }]);
   }
   const todays = days.get(today);
@@ -102,7 +105,7 @@ export default function Schedule({ user }: { user: User }) {
       {data && failed && <StaleNotice className="px-5 pb-2 text-sm text-muted sm:px-6" />}
       {data && (
         <p className="px-5 pb-4 text-xs text-muted sm:px-6">
-          {data.truncated && '件数が多いため一部だけ表示しています。'}{time(data.fetchedAt)} 取得
+          {data.truncated && '件数が多いため一部だけ表示しています。'}{previous && japanDay(Date.parse(data.fetchedAt)) !== today && `${dateLabel(japanDay(Date.parse(data.fetchedAt)))} `}{time(data.fetchedAt)} 取得{previous && !failed && '・前回の内容、更新中…'}
         </p>
       )}
     </section>

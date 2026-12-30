@@ -4,7 +4,7 @@ import Schedule from './Schedule';
 import Supplies from './Supplies';
 import type { View } from './types';
 
-export default function Portal({ user, onOpen }: { user: User; onOpen: (view: View) => void }) {
+export default function Portal({ user, onOpen }: { user: User | null; onOpen: (view: View) => void }) {
   return (
     <>
       <h1 className="sr-only">今日</h1>

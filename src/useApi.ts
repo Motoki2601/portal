@@ -10,8 +10,8 @@ export const API = 'https://portal-commerce-api-3pcdbakkqa-an.a.run.app';
 interface Entry { day: string; data: unknown; pending: Promise<unknown> | null }
 const kept = new WeakMap<User, Map<string, Entry>>();
 
-function keptData<T>(user: User, path: string, day: string) {
-  const entry = kept.get(user)?.get(path);
+function keptData<T>(user: User | null, path: string, day: string) {
+  const entry = user && kept.get(user)?.get(path);
   return entry?.day === day ? entry.data as T | null : null;
 }
 
@@ -38,15 +38,17 @@ export function loadApi(user: User, path: string, day: string): Promise<unknown>
   return current.pending;
 }
 
-export function useApi<T>(user: User, path: string) {
+/** Asks for nothing while the user is null. */
+export function useApi<T>(user: User | null, path: string) {
   // A result belongs to the UID, path and day in Japan it was requested for. Comparing them
   // while rendering keeps another user's or yesterday's result off the screen from the first
   // render on, and a new day requests the data again.
   const day = useJapanDay();
-  const key = JSON.stringify([user.uid, path, day]);
+  const key = JSON.stringify([user?.uid, path, day]);
   const [result, setResult] = useState(() => ({ key, data: keptData<T>(user, path, day), failed: false }));
 
   useEffect(() => {
+    if (!user) return;
     let active = true;
     loadApi(user, path, day).then(
       data => { if (active) setResult({ key, data: data as T, failed: false }); },

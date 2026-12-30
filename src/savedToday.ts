@@ -1,0 +1,46 @@
+import type { User } from 'firebase/auth';
+import { useEffect } from 'react';
+import { useApi } from './useApi';
+
+// The last schedule and supplies stay on this device, so that the home screen has something to
+// show the moment it is opened, even before the login has been checked. Nothing else is kept
+// here (see specs/004-instant-today). Signing out, or another user signing in, removes it.
+// Change the number when the shape of the kept data changes.
+const KEY = 'portal-today:1';
+type Path = '/calendar/events' | '/life/supplies';
+interface Saved { uid: string; results: Partial<Record<Path, unknown>> }
+
+function read(): Saved | null {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as Saved | null;
+    return saved?.uid && saved.results ? saved : null;
+  } catch {
+    return null; // Storage can be unavailable or broken; the screen then waits for the API.
+  }
+}
+
+function write(uid: string, path: Path, data: unknown) {
+  const saved = read();
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify({ uid, results: { ...(saved?.uid === uid ? saved.results : {}), [path]: data } }));
+  } catch { /* The next visit waits for the API. */ }
+}
+
+export const hasSavedToday = () => read() !== null;
+
+/** Call this once the login is known: only the signed-in user's data may stay. */
+export function keepSavedTodayOf(uid: string | undefined) {
+  if (read()?.uid === uid) return;
+  try { window.localStorage.removeItem(KEY); } catch { /* Nothing can be kept there either. */ }
+}
+
+/** Like useApi, but shows the data of the last visit until the new one arrives. The user is null while the login is checked. */
+export function useSavedApi<T>(user: User | null, path: Path) {
+  const { data, failed } = useApi<T>(user, path);
+  const uid = user?.uid;
+  useEffect(() => { if (uid && data) write(uid, path, data); }, [uid, path, data]);
+  if (data) return { data, failed, previous: false };
+  const saved = read();
+  const last = saved && (!uid || saved.uid === uid) ? (saved.results[path] ?? null) as T | null : null;
+  return { data: last, failed, previous: last !== null };
+}
