@@ -113,14 +113,45 @@ for (const zone of ['Asia/Tokyo', 'America/Los_Angeles', 'Pacific/Kiritimati']) 
   });
 }
 
-test('returning on the same day does not ask again', async t => {
+test('returning on the same day asks again after five minutes, and at once after a failure', async t => {
   start('2026-12-28T10:00:00');
   const api = serve();
-  await open(t, Schedule);
-  await show('hidden');
-  await pass(3 * HOUR);
-  await show('visible');
+  const view = await open(t, Schedule);
+  const leave = async ms => { await show('hidden'); await pass(ms); await show('visible'); };
+  await leave(HOUR / 12 - 1);
   assert.equal(api.calls.length, 1);
+  api.events = [timed('追加した予定', '2026-12-28T18:00', '2026-12-28T19:00')];
+  await leave(1);
+  assert.equal(api.calls.length, 2);
+  assert(view.text().includes('追加した予定'));
+  api.down = true;
+  await leave(3 * HOUR);
+  assert(view.text().includes('追加した予定') && view.text().includes('前回の内容を表示しています'));
+  api.down = false;
+  await leave(1);
+  assert.equal(api.calls.length, 4);
+  assert(!view.text().includes('前回の内容を表示しています'));
+});
+
+test('data of an earlier visit does not call days free that it does not cover', async t => {
+  start('2026-12-28T10:00:00');
+  serve([allDay('長旅', '2026-12-28', '2027-01-06')]);
+  const first = await open(t, Schedule);
+  await first.unmount();
+  const trip = window.localStorage.getItem('portal-today:1');
+  const none = JSON.stringify({ uid: 'A', results: { '/calendar/events': { fetchedAt: '2026-12-28T01:00:00Z', truncated: false, events: [] } } });
+  for (const [now, events, expected] of [
+    ['2027-01-03T10:00:00', none, '今日の予定はありません。'], ['2027-01-04T10:00:00', none, 'まだ分かりません'], ['2027-01-04T10:00:00', null, 'まだ分かりません'],
+  ]) {
+    mock.timers.setTime(at(now));
+    window.localStorage.setItem('portal-today:1', events ?? trip);
+    const view = mount(Schedule);
+    await view.render({ user: null });
+    assert(view.text().includes(expected), `${now} ${view.text()}`);
+    assert(!view.text().includes('1週間の予定はありません'));
+    if (!events) assert(view.text().includes('長旅'));
+    await view.unmount();
+  }
 });
 
 test('a hidden page waits, and returning on the next day asks exactly once', async t => {
@@ -156,4 +187,21 @@ test('when the new day cannot be fetched, the last data is shown for the new day
   assert(!schedule.text().includes('会議'));
   assert(schedule.text().includes('12/28(月) 23:59 取得'));
   assert(supplies.text().includes('あと2日'));
+});
+
+test('supplies of an earlier visit do not say that nothing is due now', async t => {
+  start('2026-12-28T10:00:00');
+  const api = serve();
+  window.localStorage.setItem('portal-today:1', JSON.stringify({ uid: 'A', results: { '/life/supplies': { estimatedOn: '2026-12-10', items: [] } } }));
+  const view = mount(Supplies);
+  t.after(view.unmount);
+  await view.render({ user: null });
+  assert(view.text().includes('前回の取得時は、2週間以内の予測はありませんでした。'));
+  api.down = true;
+  await view.render({ user });
+  assert(view.text().includes('前回の取得時は') && view.text().includes('前回の内容を表示しています'));
+  globalThis.fetch = async () => Response.json({ estimatedOn: '2026-12-28', items: [] });
+  await show('hidden');
+  await show('visible');
+  assert(view.text().includes('2週間以内の予測はありません。') && !view.text().includes('前回'));
 });

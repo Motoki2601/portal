@@ -31,8 +31,6 @@ npm test
 
 認証、Firestore、`firestore.rules` に関わる変更では、`server/` で `npm run test:emulator` も動かす（Java 21以上が必要）。動かせない環境では、その旨をPRに書き、CIの結果で確かめる。
 
-このテストは `scripts/personal_commerce/__pycache__/` のファイルを書き換えることがある。コミットせず、`git checkout -- scripts/personal_commerce/__pycache__` で戻す。
-
 - 本人は主にスマホで見る。画面の変更は狭い幅で確かめる。
 - ビルド・テスト、画面の確認、本番の確認を分けて報告する。していない確認を「できた」と書かない。
 

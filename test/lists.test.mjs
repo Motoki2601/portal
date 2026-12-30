@@ -55,6 +55,15 @@ test('wishlist sorts, filters and shows bought items only when asked, with nothi
   assert(view.text().includes('1行目\n2行目'));
 });
 
+test('sorting by price puts items without a price last', async t => {
+  const wish = (name, price) => entry(name, { price, purchased: false });
+  const view = await open(t, WishlistPage, '/life/wishlist', [wish('未定', 0), wish('高い', 5000), wish('安い', 100)]);
+  for (const [key, names] of [['price_asc', ['安い', '高い', '未定']], ['price_desc', ['高い', '安い', '未定']]]) {
+    await view.change(view.get('並び替え'), key);
+    assert.deepEqual(view.names(), names);
+  }
+});
+
 test('wishlist shows each state, the reason, the next step and candidates without opening a card', async t => {
   const wish = (name, extra) => entry(name, { price: 0, purchased: false, ...extra });
   const view = await open(t, WishlistPage, '/life/wishlist', [

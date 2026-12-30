@@ -346,3 +346,37 @@ test('the clone made at startup serves the first request, and its failure does n
   assert.equal(await second, 'sample');
   assert.equal(broken.clones, 2);
 });
+
+test('the log names the file, entry and field of an unusable record, never its content', async t => {
+  const secret = '秘密の内容';
+  const good = { id: 'a', name: secret, url: '', tags: [], rank: 3, memo: '', price: 0, purchased: false, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' };
+  const logs = [];
+  const git = fakeGit({});
+  const source = createLifeSource('fixture', git.run);
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }),
+    readLifeWishlist: createLifeWishlistReader(source), readLifeSupplies: createLifeSuppliesReader(source), readLifeUpdates: createLifeUpdatesReader(source), readExpenses: createExpenseReader(source), log: entry => logs.push(entry) });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const wishlist = list => ({ 'lists/wishlist.json': JSON.stringify(list) });
+  for (const [route, files, reason] of [
+    ['wishlist', wishlist([good, { ...good, id: 'b', price: secret }]), 'lists/wishlist.json: entry 2: price'],
+    ['wishlist', wishlist([{ ...good, status: secret }]), 'lists/wishlist.json: entry 1: status'],
+    ['wishlist', wishlist([{ ...good, [secret]: 1 }]), 'lists/wishlist.json: entry 1: a field that is not known'],
+    ['wishlist', { 'lists/wishlist.json': `[{"name": ${secret}}]` }, 'lists/wishlist.json: the file is not valid JSON'],
+    ['wishlist', {}, 'lists/wishlist.json: lists/wishlist.json is missing or could not be read'],
+    ['updates', { 'docs/updates.json': JSON.stringify([{ date: '2026-01-01', area: secret, title: secret, summary: '', usage: secret }]) }, 'docs/updates.json: entry 1: summary'],
+    ['expenses', { 'finance/weekly.json': JSON.stringify({ weeks: [{ start: '2026-01-04', action: secret }] }) }, 'finance/weekly.json: week 1'],
+    ['supplies', { ...suppliesFiles(), 'inventory/master/items.json': secret }, 'inventory/derived/estimates.json, inventory/master/items.json, inventory/state/sync_state.json: inventory/master/items.json is not valid JSON'],
+  ]) {
+    git.files = files;
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/life/${route}`, { headers: { Authorization: 'Bearer owner' } });
+    assert.equal(response.status, 500);
+    assert.equal((await response.json()).message, 'Internal error');
+    const { requestId, ...entry } = logs.at(-1);
+    assert.deepEqual(entry, { code: 'INTERNAL', reason: `life: ${reason}` });
+  }
+  git.broken = true;
+  await fetch(`http://127.0.0.1:${server.address().port}/life/wishlist`, { headers: { Authorization: 'Bearer owner' } });
+  assert.equal(logs.at(-1).reason, 'life: clone failed');
+  assert(!JSON.stringify(logs).includes(secret));
+});

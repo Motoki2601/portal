@@ -48,3 +48,22 @@ test('lab records and photos require the allowed user', async t => {
   assert.deepEqual(new Uint8Array(await photo.arrayBuffer()), new Uint8Array([0xff, 0xd8]));
   assert.equal((await get('/2000-002/photo', 'owner')).status, 404);
 });
+
+test('many records are read a few at a time, and an unreadable photo does not hide the list', async () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `2000-${String(i + 1).padStart(3, '0')}`);
+  let running = 0, most = 0;
+  const reader = createLabReader('fixture', async (command, args) => {
+    most = Math.max(most, ++running);
+    await new Promise(resolve => setImmediate(resolve));
+    running--;
+    if (args.includes('ls-tree')) return { stdout: ids.flatMap(id => [`alcohols/records/${id}.md`, `alcohols/records/photos/${id}.jpg`]).join('\n') };
+    if (args.at(-1).endsWith('2000-002.jpg')) throw Error('maxBuffer length exceeded');
+    return { stdout: args.at(-1).endsWith('.jpg') ? Buffer.from([0xff, 0xd8]) : record };
+  });
+  const { items } = await reader.list();
+  assert.deepEqual(items.map(item => item.id), ids);
+  assert(items.every(item => item.hasPhoto));
+  assert(most <= 4);
+  assert.equal(await reader.photo('2000-002'), null);
+  assert.equal((await reader.photo('2000-003')).length, 2);
+});

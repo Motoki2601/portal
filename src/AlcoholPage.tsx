@@ -43,8 +43,8 @@ function DrinkTable({ items, rated, onOpen }: { items: Drink[]; rated?: boolean;
           <tr key={item.id} className="border-b border-line align-top">
             <td className="py-3 pr-3 tabular-nums">{index + 1}</td>
             <td className="py-1 pr-2">
-              <button type="button" onClick={() => onOpen(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3">{item.name}</button>
-              <p className="pb-2 text-sm text-muted">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
+              <button type="button" onClick={() => onOpen(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3 wrap-anywhere">{item.name}</button>
+              <p className="pb-2 text-sm text-muted wrap-anywhere">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
             </td>
             {rated && <td className="py-3">{item.again || '－'}</td>}
           </tr>
@@ -115,7 +115,7 @@ export default function AlcoholPage({ user }: { user: User }) {
       <div className="space-y-4">
         <button type="button" onClick={() => history.back()} className="btn btn-outline mt-4">一覧に戻る</button>
         <PageHeading title={drink.name} detail={drink.again && <>また飲みたい {drink.again}</>} />
-        {drink.summary && <p className="panel px-4 py-3 text-lg">{drink.summary}</p>}
+        {drink.summary && <p className="panel px-4 py-3 text-lg wrap-anywhere">{drink.summary}</p>}
         {(drink.impression || drink.taste) && (
           <section>
             <h2 className="font-bold">自分の感想</h2>
@@ -126,7 +126,7 @@ export default function AlcoholPage({ user }: { user: User }) {
         <div>
           {words.length > 0 && (
             <Section title="言葉の意味">
-              <ul className="space-y-1">{words.map(({ term, meaning }) => <li key={term}><b>{term}</b>：{meaning}</li>)}</ul>
+              <ul className="space-y-1">{words.map(({ term, meaning }) => <li key={term} className="wrap-anywhere"><b>{term}</b>：{meaning}</li>)}</ul>
             </Section>
           )}
           {details.length > 0 && (
@@ -146,7 +146,7 @@ export default function AlcoholPage({ user }: { user: User }) {
               <ul className="list-disc space-y-1 pl-5">{notes.map(note => <li key={note} className="wrap-anywhere">{note}</li>)}</ul>
               {sources.length > 0 && (
                 <p className="mt-2 text-sm">参考：{sources.map(({ title, url }) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 inline-block py-2 text-accent underline">{title}</a>
+                  <a key={url} href={url} target="_blank" rel="noreferrer" className="mr-3 inline-block py-2 text-accent underline wrap-anywhere">{title}</a>
                 ))}</p>
               )}
             </Section>

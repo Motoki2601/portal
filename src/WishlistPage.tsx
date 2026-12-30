@@ -33,7 +33,7 @@ export default function WishlistPage({ user }: Props) {
     if (selectedTag) list = list.filter(i => i.tags.includes(selectedTag));
     return [...list].sort((a, b) => {
       if (sortKey === 'rank') return b.rank - a.rank;
-      if (sortKey === 'price_asc') return a.price - b.price;
+      if (sortKey === 'price_asc') return Number(a.price === 0) - Number(b.price === 0) || a.price - b.price; // 値段未定は最後
       if (sortKey === 'price_desc') return b.price - a.price;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });

@@ -55,6 +55,9 @@ export default function Schedule({ user }: { user: User | null }) {
   const { data, failed, previous } = useSavedApi<Result>(user, '/calendar/events');
   const currentDay = useJapanDay();
   const today = data && !previous ? japanDay(Date.parse(data.fetchedAt)) : currentDay;
+  // The server answers for seven days from the day it was asked. Later days are unknown, not free.
+  const fetchedDay = data ? japanDay(Date.parse(data.fetchedAt)) : today;
+  const known = today <= japanDay(midnight(fetchedDay) + 6 * 86400000);
   const tomorrow = japanDay(midnight(today) + 86400000);
 
   // An event that started earlier and is still running is listed under today. Data of an earlier
@@ -84,7 +87,8 @@ export default function Schedule({ user }: { user: User | null }) {
               <h3 className="sr-only">今日</h3>
               <EventList events={todays} />
             </>
-          ) : <p>{days.size === 0 ? '今日から1週間の予定はありません。' : '今日の予定はありません。'}</p>}
+          ) : known && <p>{days.size === 0 && fetchedDay === today ? '今日から1週間の予定はありません。' : '今日の予定はありません。'}</p>}
+          {!known && <p className={todays && 'mt-2.5'}>前回の取得から日がたっているため、今日の予定はまだ分かりません。</p>}
         </div>
       </div>
 
@@ -105,7 +109,7 @@ export default function Schedule({ user }: { user: User | null }) {
       {data && failed && <StaleNotice className="px-5 pb-2 text-sm text-muted sm:px-6" />}
       {data && (
         <p className="px-5 pb-4 text-xs text-muted sm:px-6">
-          {data.truncated && '件数が多いため一部だけ表示しています。'}{previous && japanDay(Date.parse(data.fetchedAt)) !== today && `${dateLabel(japanDay(Date.parse(data.fetchedAt)))} `}{time(data.fetchedAt)} 取得{previous && !failed && '・前回の内容、更新中…'}
+          {data.truncated && '件数が多いため一部だけ表示しています。'}{previous && fetchedDay !== today && `${dateLabel(fetchedDay)} `}{time(data.fetchedAt)} 取得{previous && !failed && '・前回の内容、更新中…'}
         </p>
       )}
     </section>

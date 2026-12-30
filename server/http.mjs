@@ -126,7 +126,9 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
     } catch (error) {
       const known = error instanceof AppError;
       const code = known ? error.code : 'INTERNAL';
-      log({ requestId, code }); // Never log token, body, personal identifiers, or raw exception messages.
+      // Never log token, body, personal identifiers, or raw exception messages. `logReason` is
+      // written for the log: it names a file, an entry number and a known field, never a value.
+      log({ requestId, code, ...(error?.logReason && { reason: error.logReason }) });
       send(known ? error.status : 500, { code, message: known ? error.message : 'Internal error', retryable: known ? error.retryable : true, requestId });
     }
   });
