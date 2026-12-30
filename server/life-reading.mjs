@@ -38,6 +38,15 @@ async function cloneFiles(privateKey, run) {
   }
 }
 
+// The message reaches the log, so it may name a file, an entry number and a known field, never what
+// a file contains. JSON.parse and git quote the content in theirs, so those are replaced.
+class Unusable extends Error {}
+const reasoned = (reason, cause) => Object.assign(Error(reason, { cause }), { logReason: reason });
+
+function parseJson(text, name = 'the file') {
+  try { return JSON.parse(text); } catch { throw new Unusable(`${name} is not valid JSON`); }
+}
+
 const REUSE_MS = 5 * 60000;
 
 // One clone serves every kind of record. The last files stay in this instance's memory, and
@@ -66,16 +75,16 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
     // file is read at the next request instead of after five minutes.
     async read(paths, parse) {
       await warming;
-      const current = await load();
+      const current = await load().catch(error => { throw reasoned('life: clone failed', error); });
       try {
         return parse(...paths.map(path => {
           const { text, error } = current.files.get(path);
-          if (error) throw error;
+          if (error) throw new Unusable(`${path} is missing or could not be read`);
           return text;
         }));
       } catch (error) {
         if (saved === current) saved = null;
-        throw error;
+        throw reasoned(`life: ${paths.join(', ')}: ${error instanceof Unusable ? error.message : 'unexpected content'}`, error);
       }
     },
   };
@@ -112,18 +121,18 @@ export function dueSupplies(estimates, items, syncState, today) {
 export function createLifeSuppliesReader(source) {
   return source && (() => source.read(SUPPLIES, (...texts) => {
     const today = new Date(source.now().getTime() + 9 * 3600000).toISOString().slice(0, 10);
-    return dueSupplies(...texts.map(text => JSON.parse(text)), today);
+    return dueSupplies(...texts.map((text, index) => parseJson(text, SUPPLIES[index])), today);
   }));
 }
 
 const UPDATE_FIELDS = ['date', 'area', 'title', 'summary', 'usage'];
 
-function parseSources(sources) {
-  if (!Array.isArray(sources)) throw Error('Unusable sources in updates.json');
+function parseSources(sources, number) {
+  if (!Array.isArray(sources)) throw new Unusable(`entry ${number}: sources`);
   return sources.map(source => {
     const { title, url } = source ?? {};
     // The page links to these, so nothing but https may pass.
-    if (typeof title !== 'string' || !title.trim() || typeof url !== 'string' || !URL.canParse(url) || new URL(url).protocol !== 'https:') throw Error('Unusable sources in updates.json');
+    if (typeof title !== 'string' || !title.trim() || typeof url !== 'string' || !URL.canParse(url) || new URL(url).protocol !== 'https:') throw new Unusable(`entry ${number}: sources`);
     return { title, url };
   });
 }
@@ -131,12 +140,13 @@ function parseSources(sources) {
 // Only the known fields leave the server. One unusable entry fails the whole read, so a
 // mistake in life is noticed instead of silently hiding an update.
 export function parseUpdates(text) {
-  const entries = JSON.parse(text);
-  if (!Array.isArray(entries)) throw Error('updates.json must be an array');
-  const items = entries.map(entry => {
+  const entries = parseJson(text);
+  if (!Array.isArray(entries)) throw new Unusable('must be an array');
+  const items = entries.map((entry, index) => {
     const fields = entry?.note === undefined ? UPDATE_FIELDS : [...UPDATE_FIELDS, 'note'];
-    if (fields.some(field => typeof entry?.[field] !== 'string' || !entry[field].trim()) || !/^\d{4}-\d\d-\d\d$/.test(entry.date)) throw Error('Unusable entry in updates.json');
-    return { ...Object.fromEntries(fields.map(field => [field, entry[field]])), sources: parseSources(entry.sources ?? []) };
+    const wrong = fields.find(field => typeof entry?.[field] !== 'string' || !entry[field].trim() || (field === 'date' && !/^\d{4}-\d\d-\d\d$/.test(entry.date)));
+    if (wrong) throw new Unusable(`entry ${index + 1}: ${wrong}`);
+    return { ...Object.fromEntries(fields.map(field => [field, entry[field]])), sources: parseSources(entry.sources ?? [], index + 1) };
   });
   return { items: items.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
 }
@@ -170,15 +180,15 @@ const RECIPE_FIELDS = { ...LIST_FIELDS, ingredients: isText, cooked: isFlag };
 // The same rules as check_records.py in life. Every field but the optional ones is required and one unusable entry fails
 // the whole read, so a mistake made while editing is noticed instead of hiding or changing an item.
 function parseList(text, fields, optional = {}) {
-  const entries = JSON.parse(text);
-  if (!Array.isArray(entries)) throw Error('A list must be an array');
+  const entries = parseJson(text);
+  if (!Array.isArray(entries)) throw new Unusable('must be an array');
   const names = Object.keys(fields);
   entries.forEach((entry, index) => {
     const wrong = names.find(name => !fields[name](entry?.[name])) ??
       Object.keys(entry).find(name => !names.includes(name) && !(Object.hasOwn(optional, name) && optional[name](entry[name], entry)));
-    if (wrong !== undefined) throw Error(`Unusable field in entry ${index + 1}`);
+    if (wrong !== undefined) throw new Unusable(`entry ${index + 1}: ${names.includes(wrong) || Object.hasOwn(optional, wrong) ? wrong : 'a field that is not known'}`);
   });
-  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw Error('Repeated id in a list');
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Unusable('the same id is used twice');
   return { items: entries };
 }
 
@@ -192,7 +202,7 @@ export function createLifeRecipesReader(source) {
 
 // life builds this page from its own data. It is passed on whole and shown with scripts disabled.
 export function parseInsights(text) {
-  if (!text.startsWith('<!doctype html>')) throw Error('insights.html is not an HTML page');
+  if (!text.startsWith('<!doctype html>')) throw new Unusable('not an HTML page');
   return { html: text };
 }
 
@@ -205,10 +215,10 @@ const sentence = s => typeof s === 'string' && s.trim() && s.length <= 200;
 
 export function createExpenseReader(source) {
   return source && (() => source.read([EXPENSES], text => {
-    const { weeks } = JSON.parse(text);
+    const { weeks } = parseJson(text);
     const seen = new Set();
-    if (!Array.isArray(weeks)) throw Error('Invalid history');
-    for (const week of weeks) {
+    if (!Array.isArray(weeks)) throw new Unusable('weeks must be an array');
+    for (const [index, week] of weeks.entries()) {
       const { start, end, total, previous, categories, insights, action } = week;
       const date = new Date(start);
       if (Object.keys(week).length !== 7 || seen.has(start) || date.getUTCDay() !== 0 ||
@@ -217,7 +227,7 @@ export function createExpenseReader(source) {
           !Object.entries(categories).every(([name, value]) => name.trim() && name.length <= 30 && yen(value)) ||
           Object.values(categories).reduce((sum, value) => sum + value, 0) !== total ||
           !Array.isArray(insights) || insights.length !== 3 || !insights.every(sentence) || !sentence(action)) {
-        throw Error('Invalid expense summary');
+        throw new Unusable(`week ${index + 1}`);
       }
       seen.add(start);
     }

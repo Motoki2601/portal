@@ -8,6 +8,7 @@ const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
 const REPOSITORY = 'git@github.com:Motoki2601/lab.git';
 const RECORDS = 'alcohols/records';
+const READERS = 4;
 const REUSE_MS = 5 * 60000;
 
 const FIELDS = {
@@ -57,12 +58,19 @@ async function cloneRecords(privateKey, run) {
     const known = new Set(paths);
     const ids = paths.map(path => /^alcohols\/records\/(\d{4}-\d{3,})\.md$/.exec(path)?.[1]).filter(Boolean);
     const photos = new Map();
-    const items = await Promise.all(ids.map(async id => {
-      const record = parseRecord(id, await git(['show', `HEAD:${RECORDS}/${id}.md`]));
-      const photo = `${RECORDS}/photos/${id}.jpg`;
-      if (known.has(photo)) photos.set(id, await git(['show', `HEAD:${photo}`], 'buffer'));
-      return { ...record, hasPhoto: known.has(photo) };
-    }));
+    const items = [];
+    // A few at a time, so that the number of git processes does not grow with the records.
+    const read = async () => {
+      for (let id = ids.shift(); id; id = ids.shift()) {
+        const record = parseRecord(id, await git(['show', `HEAD:${RECORDS}/${id}.md`]));
+        const photo = `${RECORDS}/photos/${id}.jpg`;
+        // A photo that cannot be read, such as one over the size limit, must not hide the list.
+        // It stays marked as present, so that its page says that it could not be shown.
+        if (known.has(photo)) await git(['show', `HEAD:${photo}`], 'buffer').then(image => photos.set(id, image), () => {});
+        items.push({ ...record, hasPhoto: known.has(photo) });
+      }
+    };
+    await Promise.all(Array.from({ length: READERS }, read));
     return { items: items.sort((a, b) => a.number - b.number), photos };
   } finally {
     await rm(directory, { recursive: true, force: true });
