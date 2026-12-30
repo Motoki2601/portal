@@ -210,3 +210,45 @@ One clone reads the files of all six routes. Each instance keeps them in memory 
 ## Calendar
 
 `GET /calendar/events` returns today and the following six days (Asia/Tokyo) of one calendar, using the same authentication. No key is stored: enable the Google Calendar API, share the calendar with the Cloud Run runtime service account with "See all event details", and set `CALENDAR_ID`. Only titles and times are returned. Do not commit the calendar ID.
+
+## News
+
+`GET /news` returns the dates (`YYYY-MM-DD`, Japan) published in the last 14 days, newest first. `GET /news/{date}` returns `{date, html}` for one page, or 404. Both use the same authentication as Life reading. The pages are `news/YYYY-MM-DD.html` objects in the private bucket named by `NEWS_BUCKET`; the API reads them as its runtime service account, so no key is stored. A scheduled task adds each page to the private lab repository, whose `news-upload.yml` sends it to the bucket.
+
+### ニュースの初回設定
+
+Cloud Shellで1回だけ実行する。非公開バケット、アップロード用Service Account（作成のみ）、lab の main へのpushだけを受け付けるプロバイダを作り、APIの実行アカウントに読み取りを許可する。最後の行はAPIに`NEWS_BUCKET`を設定し、本番の新しいリビジョンを作る（コードは変わらない）。
+
+```bash
+(
+set -euo pipefail
+PROJECT=wishlist-app-dcd2e
+BUCKET=wishlist-app-dcd2e-news
+LAB_ID=1516300913
+POOL=projects/961025790712/locations/global/workloadIdentityPools/github
+UPLOADER=news-uploader@$PROJECT.iam.gserviceaccount.com
+RUNTIME=$(gcloud run services describe portal-commerce-api --region asia-northeast1 --project $PROJECT --format='value(spec.template.spec.serviceAccountName)')
+test -n "$RUNTIME"
+
+gcloud services enable storage.googleapis.com --project $PROJECT
+gcloud storage buckets create gs://$BUCKET --project $PROJECT --location us-central1 \
+  --uniform-bucket-level-access --public-access-prevention
+gcloud iam service-accounts create news-uploader --project $PROJECT --display-name "News upload from GitHub"
+gcloud iam workload-identity-pools providers create-oidc lab-news --project $PROJECT --location global \
+  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
+  --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref,attribute.event_name=assertion.event_name" \
+  --attribute-condition "assertion.repository_id == '$LAB_ID' && assertion.ref == 'refs/heads/main' && assertion.event_name == 'push'"
+sleep 15
+
+gcloud iam service-accounts add-iam-policy-binding $UPLOADER --project $PROJECT \
+  --role roles/iam.workloadIdentityUser --member "principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$LAB_ID"
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member "serviceAccount:$UPLOADER" --role roles/storage.objectCreator
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member "serviceAccount:$RUNTIME" --role roles/storage.objectViewer
+gcloud run services update portal-commerce-api --region asia-northeast1 --project $PROJECT --update-env-vars NEWS_BUCKET=$BUCKET
+
+status=$(curl --silent --output /dev/null --write-out '%{http_code}' "https://storage.googleapis.com/storage/v1/b/$BUCKET/o")
+echo "完了: ログインなしでの一覧取得は $status（401なら読めない）"
+)
+```
+
+アップロードを止めるときは`gcloud iam workload-identity-pools providers update-oidc lab-news --disabled --workload-identity-pool github --location global --project wishlist-app-dcd2e`を実行する。

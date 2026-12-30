@@ -4,7 +4,7 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, readCalendar = null, labReader = null, log = () => {} }) {
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, readCalendar = null, labReader = null, newsReader = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -80,6 +80,15 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         const image = await labReader.photo(photo[1]);
         if (!image) throw new AppError('NOT_FOUND', 'Photo not found', 404);
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff' }); res.end(image); return;
+      }
+      const news = /^\/news\/(\d{4}-\d{2}-\d{2})$/.exec(url.pathname);
+      if (req.method === 'GET' && (url.pathname === '/news' || news)) {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!newsReader) throw new AppError('UNAVAILABLE', 'News is not configured', 503, true);
+        if (!news) { send(200, await newsReader.list()); return; }
+        const page = await newsReader.page(news[1]);
+        if (!page) throw new AppError('NOT_FOUND', 'News not found', 404);
+        send(200, page); return;
       }
       if (req.method === 'GET' && url.pathname === '/calendar/events') {
         if (url.search) throw invalid('Query parameters are not accepted');

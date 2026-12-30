@@ -8,6 +8,7 @@ import { createFirestoreRepository } from './firestore.mjs';
 import { createApi } from './http.mjs';
 import { createLabReader } from './lab-reading.mjs';
 import { createCsvImporter } from './amazon-csv.mjs';
+import { createNewsReader } from './news.mjs';
 import { createConversationApplication, createConversationRepository } from './conversation.mjs';
 import { createReplenishmentOperations } from './replenishment.mjs';
 
@@ -28,7 +29,7 @@ Object.assign(repository, createConversationRepository(getFirestore(app)));
 const application = createApplication(repository);
 Object.assign(application, createConversationApplication(application, repository));
 const life = createLifeSource(process.env.LIFE_GITHUB_DEPLOY_KEY);
-const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(life), readLifeSupplies: createLifeSuppliesReader(life), readLifeUpdates: createLifeUpdatesReader(life), readLifeWishlist: createLifeWishlistReader(life), readLifeRecipes: createLifeRecipesReader(life), readExpenses: createExpenseReader(life), readLifeInsights: createLifeInsightsReader(life), readCalendar: createCalendarReader(process.env.CALENDAR_ID), labReader: createLabReader(process.env.LAB_GITHUB_DEPLOY_KEY), log: entry => console.error(JSON.stringify(entry)) });
+const api = createApi({ application, verifyToken: token => getAuth(app).verifyIdToken(token, true), allowedUids, allowedOrigins, readLifeReading: createLifeReadingReader(life), readLifeSupplies: createLifeSuppliesReader(life), readLifeUpdates: createLifeUpdatesReader(life), readLifeWishlist: createLifeWishlistReader(life), readLifeRecipes: createLifeRecipesReader(life), readExpenses: createExpenseReader(life), readLifeInsights: createLifeInsightsReader(life), readCalendar: createCalendarReader(process.env.CALENDAR_ID), labReader: createLabReader(process.env.LAB_GITHUB_DEPLOY_KEY), newsReader: createNewsReader(process.env.NEWS_BUCKET), log: entry => console.error(JSON.stringify(entry)) });
 api.requestTimeout = 30000;
 api.headersTimeout = 15000;
 api.listen(Number(process.env.PORT ?? 8080), '0.0.0.0');
