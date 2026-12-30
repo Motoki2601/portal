@@ -38,3 +38,24 @@ test('no news and a failure are told apart', async t => {
   assert(failed.text().includes('取得できませんでした'));
   assert(!failed.text().includes('まとめはありません'));
 });
+
+test('a kept page says so once when the list, the page or both could not be refreshed', async () => {
+  const user = { uid: 'stale', getIdToken: async () => 'stale' };
+  const show = async (listOk, pageOk) => {
+    globalThis.fetch = async url => {
+      const list = new URL(url).pathname === '/news';
+      if (!(list ? listOk : pageOk)) return new Response('', { status: 503 });
+      return Response.json(list ? { dates: ['2000-01-02'] } : { date: '2000-01-02', html: '<p>架空</p>' });
+    };
+    const view = mount(News);
+    await view.render({ user });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 5)); });
+    const result = [view.container.querySelectorAll('iframe').length, view.text().split('前回の内容').length - 1];
+    await view.unmount();
+    return result;
+  };
+  assert.deepEqual(await show(true, true), [1, 0]);
+  assert.deepEqual(await show(true, false), [1, 1]);
+  assert.deepEqual(await show(false, true), [1, 1]);
+  assert.deepEqual(await show(false, false), [1, 1]);
+});
