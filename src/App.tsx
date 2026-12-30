@@ -41,7 +41,7 @@ export default function App() {
     let active = true;
     void loadBooks(user).catch(() => {}).then(() => {
       if (!active) return;
-      for (const path of ['/life/wishlist', '/life/recipes', '/lab/alcohols']) loadApi(user, path, japanDay(Date.now())).catch(() => {});
+      for (const path of ['/life/wishlist', '/life/recipes', '/life/alcohols']) loadApi(user, path, japanDay(Date.now())).catch(() => {});
     });
     return () => { active = false; };
   }, [user]);

@@ -129,7 +129,7 @@ test('app: a drink of A, list and details, disappears when the account switches 
   const click = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
   await click('リスト');
   await click('お酒');
-  await requests.find(request => request.path === '/lab/alcohols').succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
+  await requests.find(request => request.path === '/life/alcohols').succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
   await click('drink of A');
   assert(view.text().includes('また飲みたい'));
   await act(async () => bus.auth(user('B')));
@@ -149,7 +149,7 @@ test('app: back and forward restore the drink that was open', async t => {
     history.go(steps);
     await moved;
   });
-  const answer = () => requests.filter(request => request.path === '/lab/alcohols').at(-1)
+  const answer = () => requests.filter(request => request.path === '/life/alcohols').at(-1)
     .succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
   await click('リスト');
   await click('お酒');
