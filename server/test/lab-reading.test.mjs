@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApi } from '../http.mjs';
-import { createLabReader, parseRecord } from '../lab-reading.mjs';
+import { createLabReader, createLifeAlcoholReader, parseRecord } from '../lab-reading.mjs';
 
 const record = '# 架空の一本\n\n- 種類：ジン\n- 味：\n- また飲みたい：◎\n';
 const fakeGit = async (command, args) => {
@@ -30,12 +30,28 @@ test('a drink not yet tasted carries its status', () => {
   assert.equal(parseRecord('2000-001', `${record}- 状態：飲みたい\n`).status, '飲みたい');
 });
 
-test('lab records and photos require the allowed user', async t => {
-  assert.equal(createLabReader(''), null);
-  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), labReader: createLabReader('fixture', fakeGit) });
+test('each route reads its own repository', async t => {
+  const cloned = [];
+  const reader = create => create('fixture', async (command, args) => {
+    if (args[0] === 'clone') cloned.push(args.at(-2));
+    return fakeGit(command, args);
+  });
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), labReader: reader(createLabReader), alcoholReader: reader(createLifeAlcoholReader) });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const base = `http://127.0.0.1:${server.address().port}/lab/alcohols`;
+  for (const name of ['life', 'lab']) {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/${name}/alcohols`, { headers: { Authorization: 'Bearer owner' } });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(cloned, ['git@github.com:Motoki2601/Personal-OS-Life.git', 'git@github.com:Motoki2601/lab.git']);
+});
+
+for (const [name, create, option] of [['lab', createLabReader, 'labReader'], ['life', createLifeAlcoholReader, 'alcoholReader']]) test(`${name} records and photos require the allowed user`, async t => {
+  assert.equal(create(''), null);
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), [option]: create('fixture', fakeGit) });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}/${name}/alcohols`;
   const get = (suffix, token) => fetch(base + suffix, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
   for (const suffix of ['', '/2000-001/photo']) {
     assert.equal((await get(suffix, null)).status, 401);

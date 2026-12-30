@@ -207,6 +207,8 @@ One clone reads the files of all these routes. Each instance keeps them in memor
 
 `GET /lab/alcohols` returns the records under `alcohols/records/` on the main branch of the private lab repository, and `GET /lab/alcohols/{id}/photo` returns one photo. Both use the same authentication as Life reading. Records and photos stay in memory for five minutes. A photo over 4 MiB cannot be shown, but the list still can. Configure `LAB_GITHUB_DEPLOY_KEY` with a read-only deploy key of that repository through Secret Manager; never include it in client assets, Git, or logs.
 
+The records are moving to Life (`specs/005-alcohol-from-life/`). `GET /life/alcohols` and `GET /life/alcohols/{id}/photo` answer in the same way from `alcohols/records/` in the Life repository, with `LIFE_GITHUB_DEPLOY_KEY` and a clone of their own. The lab routes stay until the page has switched.
+
 ## Calendar
 
 `GET /calendar/events` returns today and the following six days (Asia/Tokyo) of one calendar, using the same authentication. No key is stored: enable the Google Calendar API, share the calendar with the Cloud Run runtime service account with "See all event details", and set `CALENDAR_ID`. Only titles and times are returned. Do not commit the calendar ID.
