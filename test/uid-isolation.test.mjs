@@ -102,13 +102,16 @@ test('API: a new User object of the same UID refetches but keeps showing its own
 });
 
 test('app: the lists of A disappear when the account switches to B', async t => {
-  for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['食事/お酒', '/life/recipes']]) {
+  for (const [menu, path] of [['欲しいもの', '/life/wishlist'], ['食事', '/life/recipes']]) {
     const requests = holdRequests();
     const view = mount(App);
     t.after(view.unmount);
     await view.render({});
     await act(async () => bus.auth(user('A')));
-    await act(async () => [...view.container.querySelectorAll('nav button')].find(b => b.textContent === menu).click());
+    const click = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
+    history.replaceState(null, '');
+    await click('リスト');
+    if (menu !== '欲しいもの') await click(menu);
     await requests.find(request => request.path === path).succeed({ items: [{ id: 'a', name: 'gift of A', tags: [], rank: 1, price: 0, url: '', memo: '', ingredients: '', purchased: false, cooked: false, createdAt: 'v1', updatedAt: 'v1' }] });
     assert(view.text().includes('gift of A'));
     await act(async () => bus.auth(user('B')));
@@ -124,7 +127,7 @@ test('app: a drink of A, list and details, disappears when the account switches 
   await view.render({});
   await act(async () => bus.auth(user('A')));
   const click = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
-  await click('食事/お酒');
+  await click('リスト');
   await click('お酒');
   await requests.find(request => request.path === '/lab/alcohols').succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
   await click('drink of A');
@@ -148,7 +151,7 @@ test('app: back and forward restore the drink that was open', async t => {
   });
   const answer = () => requests.filter(request => request.path === '/lab/alcohols').at(-1)
     .succeed({ items: [{ id: '2000-001', number: 1, name: 'drink of A', type: 'ジン', again: '◎', hasPhoto: false }] });
-  await click('食事/お酒');
+  await click('リスト');
   await click('お酒');
   await answer();
   await click('drink of A');

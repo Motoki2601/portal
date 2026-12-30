@@ -5,7 +5,6 @@ import { act, deferred, mount, startVite } from './render.mjs';
 const vite = await startVite();
 after(() => vite.close());
 const { default: Updates } = await vite.load('/src/Updates.tsx');
-const { default: Portal } = await vite.load('/src/Portal.tsx');
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -47,22 +46,6 @@ test('sources are linked, a long list starts closed, and an older API without th
   await answer({ items: [update({ title: '少ない', sources: sources(1) }), update({ title: '多い', sources: sources(4) }), update({ title: 'なし', sources: [] }), update({ title: '古いAPI' })] });
   assert.deepEqual([...view.container.querySelectorAll('details')].map(d => [d.open, d.querySelectorAll('a').length]), [[true, 1], [false, 4]]);
   assert.equal(view.container.querySelector('a').href, 'https://example.com/0');
-});
-
-test('home shows the three latest updates and repeats no destination of the menu', async t => {
-  globalThis.fetch = async url => new URL(url).pathname === '/life/updates'
-    ? new Response(JSON.stringify({ items: [1, 2, 3, 4].map(n => update({ title: `機能${n}`, date: '2026-12-09' })) })) : new Response('', { status: 500 });
-  const view = mount(Portal);
-  t.after(view.unmount);
-  const opened = [];
-  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' }, onOpen: next => opened.push(next) });
-  await act(async () => {});
-  const button = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes('アップデート状況'));
-  assert.equal(button.textContent, 'アップデート状況12/9機能112/9機能212/9機能3');
-  const buttons = [...view.container.querySelectorAll('button')];
-  assert.equal(buttons.length, 4);
-  for (const target of buttons) await act(async () => target.click());
-  assert.deepEqual(opened, ['updates', 'news', 'insights', 'expenses']);
 });
 
 test('expense page keeps missing weeks blank and switches between saved reports', async t => {

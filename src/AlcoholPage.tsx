@@ -97,7 +97,7 @@ export default function AlcoholPage({ user }: { user: User }) {
   }, []);
 
   const open = (id: string) => {
-    history.pushState({ view: 'recipes', tab: 'alcohol', item: id }, '');
+    history.pushState({ view: 'alcohol', item: id }, '');
     setSelected(id);
     window.scrollTo(0, 0);
   };

@@ -31,7 +31,9 @@ async function open(t) {
   const signIn = uid => act(async () => { bus.current = uid && { uid, getIdToken: async () => uid }; bus.auth(bus.current); });
   t.after(async () => { await signIn(null); await view.unmount(); });
   await view.render({});
-  const go = menu => act(async () => [...view.container.querySelectorAll('nav button')].find(b => b.textContent === menu).click());
+  const press = text => act(async () => [...view.container.querySelectorAll('button')].find(b => b.textContent === text).click());
+  // The shelf is a tab under リスト.
+  const go = async tab => { await press('リスト'); await press(tab); };
   return { view, requests, signIn, go };
 }
 
