@@ -65,7 +65,7 @@ function Photo({ user, drink }: { user: User; drink: Drink }) {
     async function load() {
       try {
         const token = await user.getIdToken();
-        const response = await fetch(`${API}/lab/alcohols/${drink.id}/photo`, {
+        const response = await fetch(`${API}/life/alcohols/${drink.id}/photo`, {
           headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', credentials: 'omit', redirect: 'error',
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]),
         });
@@ -88,7 +88,7 @@ function Photo({ user, drink }: { user: User; drink: Drink }) {
 }
 
 export default function AlcoholPage({ user }: { user: User }) {
-  const { data, failed } = useApi<{ items: Drink[] }>(user, '/lab/alcohols');
+  const { data, failed } = useApi<{ items: Drink[] }>(user, '/life/alcohols');
   // The open record is kept in the history, so that the back gesture returns to the list.
   const [selected, setSelected] = useState<string>(() => history.state?.item ?? '');
   useEffect(() => {

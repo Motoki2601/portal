@@ -103,7 +103,7 @@ test('the other lists are fetched after the reading log, and not after signing o
   const inner = globalThis.fetch;
   globalThis.fetch = (url, options) => {
     const { pathname } = new URL(url);
-    if (['/life/wishlist', '/life/recipes', '/lab/alcohols'].includes(pathname)) lists.push(pathname);
+    if (['/life/wishlist', '/life/recipes', '/life/alcohols'].includes(pathname)) lists.push(pathname);
     return inner(url, options);
   };
   await signIn('A');
@@ -113,5 +113,5 @@ test('the other lists are fetched after the reading log, and not after signing o
   await signIn('A');
   assert.deepEqual(lists, []);
   await requests[1].succeed('本');
-  assert.deepEqual(lists, ['/life/wishlist', '/life/recipes', '/lab/alcohols']);
+  assert.deepEqual(lists, ['/life/wishlist', '/life/recipes', '/life/alcohols']);
 });
