@@ -4,18 +4,20 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
 import WishlistPage from './WishlistPage';
-import FoodPage from './FoodPage';
+import RecipePage from './RecipePage';
+import AlcoholPage from './AlcoholPage';
 import ReadingShelf from './ReadingShelf';
 import { keepBooksOf, loadBooks } from './readingRequest';
 import Updates from './Updates';
 import Insights from './Insights';
 import News from './News';
 import Shell from './components/Shell';
+import { menuOf } from './menu';
 import type { View } from './types';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [view, setView] = useState<View>('portal');
+  const [view, setView] = useState<View>('today');
 
   useEffect(() => onAuthStateChanged(auth, next => {
     keepBooksOf(next?.uid);
@@ -28,13 +30,12 @@ export default function App() {
     if (user) loadBooks(user).catch(() => {});
   }, [user]);
 
-  // Push a history entry per sub-view so the mobile swipe-back gesture
-  // (and the Android back button) returns to the portal instead of
-  // leaving the site entirely.
+  // A history entry per menu, so the mobile swipe-back gesture (and the Android back button)
+  // returns to the menu seen before instead of leaving the site. Tabs replace the entry.
   useEffect(() => {
-    history.replaceState({ view: 'portal' }, '');
+    history.replaceState({ view: 'today' }, '');
     const onPopState = (e: PopStateEvent) => {
-      setView((e.state?.view as View) ?? 'portal');
+      setView((e.state?.view as View) ?? 'today');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -42,7 +43,8 @@ export default function App() {
 
   const openView = (next: View) => {
     if (next !== view) {
-      history.pushState({ view: next }, '');
+      if (menuOf(next) === menuOf(view)) history.replaceState({ view: next }, '');
+      else history.pushState({ view: next }, '');
       setView(next);
     }
     window.scrollTo(0, 0);
@@ -70,8 +72,9 @@ export default function App() {
   return (
     <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
       {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
-        : view === 'recipes' ? <FoodPage key={user.uid} user={user} />
-        : view === 'reading-shelf' ? <ReadingShelf key={user.uid} user={user} />
+        : view === 'food' ? <RecipePage key={user.uid} user={user} />
+        : view === 'alcohol' ? <AlcoholPage key={user.uid} user={user} />
+        : view === 'reading' ? <ReadingShelf key={user.uid} user={user} />
         : view === 'updates' ? <Updates key={user.uid} user={user} />
         : view === 'expenses' ? <Expenses key={user.uid} user={user} />
         : view === 'insights' ? <Insights key={user.uid} user={user} />

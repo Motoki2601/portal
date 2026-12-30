@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
+import { latestExpenses, useMarkSeen } from './seen';
 import { useApi } from './useApi';
 
 type Week = {
@@ -134,6 +135,7 @@ function History({ weeks }: { weeks: Week[] }) {
 
 export default function Expenses({ user }: { user: User }) {
   const { data, failed } = useApi<{ weeks: Week[] }>(user, '/life/expenses');
+  useMarkSeen(user.uid, 'expenses', latestExpenses(data));
   return <div className="space-y-4 pb-8">
     <PageHeading title="家計レポート" detail="マネーフォワード ME・日曜から土曜までの支出" />
     {failed ? <p role="alert">家計レポートを取得できませんでした。時間をおいて開き直してください。</p>

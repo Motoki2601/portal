@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
+import { latestInsights, useMarkSeen } from './seen';
 import { useApi } from './useApi';
 
 /** Shows the page that life built. Scripts stay disabled; the same origin is only used to measure its height. */
@@ -24,6 +25,7 @@ function Report({ html }: { html: string }) {
 
 export default function Insights({ user }: { user: User }) {
   const { data, failed } = useApi<{ html: string }>(user, '/life/insights');
+  useMarkSeen(user.uid, 'insights', latestInsights(data));
 
   return (
     <div className="space-y-4">

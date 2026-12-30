@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
 import type { Update } from './types';
+import { latestUpdates, useMarkSeen } from './seen';
 import { useApi } from './useApi';
 
 const dayLabel = new Intl.DateTimeFormat('ja-JP', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
@@ -14,6 +15,7 @@ function byDate(items: Update[]): [string, Update[]][] {
 
 export default function Updates({ user }: { user: User }) {
   const { data, failed } = useApi<{ items: Update[] }>(user, '/life/updates');
+  useMarkSeen(user.uid, 'updates', latestUpdates(data));
 
   return (
     <div className="space-y-4">
