@@ -14,7 +14,7 @@ h2{font-size:16px;margin:0 0 4px}.big{font-size:56px;line-height:1;font-weight:7
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);width:100%;text-align:left;min-height:48px}
 .row:first-of-type{border-top:0}.muted{color:var(--muted);font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:5px;background:var(--accent);margin-right:8px}
-nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
 nav button{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1;color:var(--muted);border-top:4px solid transparent}
 nav [aria-current=page]{color:var(--accent);font-weight:700;border-color:var(--accent)}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -26,22 +26,21 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <script>
 const icons = {
   今日: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',
-  お知らせ: '<path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h4"/>',
   リスト: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/>',
-  記録: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  レポート: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
 };
-const menus = { 今日: [], お知らせ: ['ニュース', 'アップデート状況'], リスト: ['欲しいもの', '食事', 'お酒'], 記録: ['読書', '家計レポート', '使い方の振り返り'] };
+const menus = { 今日: [], リスト: ['欲しいもの', '食事', 'お酒', '読書'], レポート: ['ニュース', 'アップデート', '家計', '振り返り'] };
 const pages = {
   ニュース: [['（架空）新しいモデルが公開', '1/5'], ['（架空）定期タスクの改善', '1/4']],
-  アップデート状況: [['（架空）検索を追加', '1/2'], ['（架空）一覧の表示を改善', '12/28']],
+  アップデート: [['（架空）検索を追加', '1/2'], ['（架空）一覧の表示を改善', '12/28']],
   欲しいもの: [['（架空）電気ケトル', '¥5,000'], ['（架空）デスクライト', '¥4,000']],
   食事: [['（架空）野菜スープ', '★★★★'], ['（架空）きのこご飯', '★★★']],
   お酒: [['（架空）純米酒A', 'また飲みたい'], ['（架空）ビールB', '']],
   読書: [['（架空）はじめての本', '読了'], ['（架空）次に読む本', '読みたい']],
-  家計レポート: [['支出合計（架空）', '12,000円'], ['食費', '7,000円']],
-  使い方の振り返り: [['（架空）今週の作業', '5件'], ['（架空）次に試すこと', '1件']],
+  家計: [['支出合計（架空）', '12,000円'], ['食費', '7,000円']],
+  振り返り: [['（架空）今週の作業', '5件'], ['（架空）次に試すこと', '1件']],
 };
-const unread = new Map([['ニュース', '1/5（火）'], ['家計レポート', '1/2（土）']]);
+const unread = new Map([['ニュース', '1/5（火）'], ['家計', '1/2（土）']]);
 let menu = '今日', tab = '';
 
 function show(nextMenu, nextTab) {
