@@ -105,6 +105,13 @@ test('a first visit lists every report, and opening one removes it, also after a
   next['/life/expenses'].weeks[0].total = 2000;
   const updated = await open(t, next);
   assert.deepEqual(updated.fresh(), ['家計1/3(土)']);
+
+  // The month changes while the newest week stays the same.
+  await updated.menu('レポート');
+  await updated.click('家計', 'main > [role=group] button');
+  next['/life/expenses'].months = [{ month: '2026-01', through: '2026-01-05', income: 300, expense: 200 }];
+  const month = await open(t, next);
+  assert.deepEqual(month.fresh(), ['家計1/5(月)']);
 });
 
 test('a report that could not be checked or shown is never reported as seen or as nothing new', async t => {

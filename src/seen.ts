@@ -24,8 +24,15 @@ export function latestUpdates(data: { items: Update[] } | null): Latest | null {
   return { version: fingerprint(JSON.stringify([date, titles])), date };
 }
 
-export const latestExpenses = (data: { weeks: { end: string }[] } | null): Latest | null =>
-  data?.weeks.length ? { version: fingerprint(JSON.stringify(data.weeks[0])), date: data.weeks[0].end } : null;
+/** The newest week and, once there are monthly totals, the newest month. */
+export interface ExpenseDates { weeks: { end: string }[]; months?: { through: string }[] }
+export function latestExpenses(data: ExpenseDates | null): Latest | null {
+  const week = data?.weeks[0];
+  const month = data?.months?.[0];
+  if (!week && !month) return null;
+  const dates = [week?.end ?? '', month?.through ?? ''].sort();
+  return { version: fingerprint(JSON.stringify(month ? [week, month] : week)), date: dates[1] };
+}
 
 // The page life builds starts with the heading "12/29（火）の振り返り". Without one there is no report yet.
 export function latestInsights(data: { html: string } | null): Latest | null {

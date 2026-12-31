@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 import { ChevronRight } from 'lucide-react';
-import { latestExpenses, latestInsights, latestNews, latestUpdates, readSeen } from './seen';
+import { latestExpenses, latestInsights, latestNews, latestUpdates, readSeen, type ExpenseDates } from './seen';
 import type { Update, View } from './types';
 import { useApi } from './useApi';
 
@@ -12,7 +12,7 @@ const label = (date: string) => /^\d{4}-\d\d-\d\d$/.test(date)
 export default function Fresh({ user, onOpen }: { user: User | null; onOpen: (view: View) => void }) {
   const news = useApi<{ dates: string[] }>(user, '/news');
   const updates = useApi<{ items: Update[] }>(user, '/life/updates');
-  const expenses = useApi<{ weeks: { end: string }[] }>(user, '/life/expenses');
+  const expenses = useApi<ExpenseDates>(user, '/life/expenses');
   const insights = useApi<{ html: string }>(user, '/life/insights');
   const seen = user ? readSeen(user.uid) : {};
 

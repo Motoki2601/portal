@@ -316,11 +316,24 @@ test('insights passes the page on as it is and rejects anything that is not one'
 test('expense summaries require complete Sunday weeks, matching totals and only aggregate fields', async () => {
   const week = { start: '2026-01-04', end: '2026-01-10', total: 20, previous: 0, categories: { A: 20 }, insights: ['a','b','c'], action: 'try' };
   const read = weeks => createExpenseReader(createLifeSource('fixture', fakeGit({ 'finance/weekly.json': JSON.stringify({ weeks }) }).run))();
-  assert.deepEqual(await read([week]), { weeks: [week] });
+  assert.deepEqual(await read([week]), { weeks: [week], months: [] });
   for (const patch of [{ total: 15 }, { start: week.end }, { end: week.start }, { details: [] }, { insights: [] }]) {
     await assert.rejects(read([{ ...week, ...patch }]));
   }
   await assert.rejects(read([week, week]));
+});
+
+test('monthly income and expense are optional, sorted newest first and checked', async () => {
+  const read = months => createExpenseReader(createLifeSource('fixture', fakeGit({ 'finance/weekly.json': JSON.stringify({ weeks: [], months }) }).run))();
+  const january = { month: '2026-01', through: '2026-01-31', income: 300, expense: 200 };
+  const february = { month: '2026-02', through: '2026-02-07', income: 0, expense: 50 };
+  assert.deepEqual(await read([january, february]), { weeks: [], months: [february, january] });
+  for (const patch of [{ month: '2026-13', through: '2026-13-01' }, { through: '2026-02-01' }, { through: '2026-01-32' }, { through: undefined }, { income: -1 }, { income: 1.5 }, { expense: '200' }, { balance: 100 }]) {
+    await assert.rejects(read([{ ...january, ...patch }]), /month 1/);
+  }
+  await assert.rejects(read([january, january]), /month 2/);
+  await assert.rejects(read([null]), /month 1/);
+  await assert.rejects(read({}), /months must be an array/);
 });
 
 test('the clone made at startup serves the first request, and its failure does not reach a request', async () => {
