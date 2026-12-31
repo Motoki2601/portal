@@ -60,8 +60,11 @@ test('expense page keeps missing weeks blank and switches between saved reports'
   t.after(view.unmount);
   await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
   await act(async () => {});
-  assert.match(view.text(), /1,000円増/);
+  assert.match(view.text(), /前の週より1,000円多く使いました。一番多いのはAです。前週 500円/);
   assert.match(view.text(), /60.0%/);
+  assert.doesNotMatch(view.text(), /収支/);
+  assert.deepEqual([...view.container.querySelectorAll('details')].map(d => [d.open, d.querySelector('h2').textContent]),
+    [[false, '費目別の支出'], [false, '週別の支出推移'], [false, '気づきと今週試すこと']]);
   assert.equal(view.container.querySelectorAll('button:disabled').length, 10);
   const plot = view.container.querySelector('[aria-label="週別の支出"]');
   const dates = () => [...plot.querySelectorAll('button:enabled')];
@@ -74,8 +77,38 @@ test('expense page keeps missing weeks blank and switches between saved reports'
   assert.equal(toggle.getAttribute('aria-pressed'), 'true');
   assert.equal(plot.querySelectorAll('svg line').length, 3); // gap: grid only
   await act(async () => last.click());
-  assert.match(view.text(), /1,000円増/);
+  assert.match(view.text(), /前の週より1,000円多く使いました。一番多いのはAです。前週 500円/);
   await act(async () => first.click());
   assert.match(view.text(), /earlier/);
   assert.doesNotMatch(view.text(), /NaN|Infinity/);
+});
+
+test('expense page puts the balance of the newest month above the week', async t => {
+  const { default: Expenses } = await vite.load('/src/Expenses.tsx');
+  const week = { start: '2026-01-18', end: '2026-01-24', total: 1500, previous: 500, categories: { A: 900, B: 600 }, insights: ['a', 'b', 'c'], action: 'try' };
+  globalThis.fetch = async () => Response.json({ weeks: [week], months: [
+    { month: '2026-01', through: '2026-01-24', income: 5000, expense: 4000 }, { month: '2025-12', through: '2025-12-31', income: 1, expense: 1 }] });
+  const view = mount(Expenses);
+  t.after(view.unmount);
+  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
+  await act(async () => {});
+  const [balance, spent] = view.container.querySelectorAll('section');
+  assert.equal(balance.textContent, '1月の収支（24日まで）+1,000円入ったお金の80%を使いました。今のところ黒字です。収入5,000円支出4,000円');
+  assert.match(spent.textContent, /この週の支出1,500円/);
+});
+
+test('the words under the amounts follow fixed rules', async () => {
+  const { monthWords, weekWords } = await vite.load('/src/expenseWords.ts');
+  const month = (income, expense, through = '2026-02-10') => monthWords({ month: '2026-02', through, income, expense });
+  assert.equal(month(1000, 999), '入ったお金の99%を使いました。今のところ黒字です。');
+  assert.equal(month(1000, 1200), '入ったお金より多く使っています。今のところ赤字です。');
+  assert.equal(month(1000, 1000), '入ったお金と使ったお金が、今のところ同じです。');
+  assert.equal(month(0, 500), '収入の記録がまだないので、マイナスに見えています。');
+  assert.equal(month(0, 0), '収入も支出も、まだ記録がありません。');
+  assert.equal(month(1000, 500, '2026-02-28'), '入ったお金の50%を使いました。黒字でした。');
+  assert.equal(month(1000, 1200, '2026-02-28'), '入ったお金より多く使い、赤字でした。');
+  const week = (total, previous, categories) => weekWords({ total, previous, categories });
+  assert.equal(week(1000, 1500, { A: 400, B: 600 }), '前の週より500円少なく済みました。一番多いのはBです。');
+  assert.equal(week(1000, 1000, { 未分類: 560, B: 440 }), '前の週と同じ金額でした。56%は、まだ未分類です。');
+  assert.equal(week(0, 1000, {}), 'この週は、支出の記録がありません。');
 });

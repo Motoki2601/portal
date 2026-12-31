@@ -213,9 +213,18 @@ export function createLifeInsightsReader(source) {
 const yen = n => Number.isSafeInteger(n) && n >= 0;
 const sentence = s => typeof s === 'string' && s.trim() && s.length <= 200;
 
+// A month runs from its first day to its last; `through` is the last day the sums cover.
+function expenseMonth(value) {
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== 4) return false;
+  const { month, through, income, expense } = value;
+  if (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month) || typeof through !== 'string' || !through.startsWith(`${month}-`)) return false;
+  const date = new Date(through);
+  return !Number.isNaN(+date) && date.toISOString().slice(0, 10) === through && yen(income) && yen(expense);
+}
+
 export function createExpenseReader(source) {
   return source && (() => source.read([EXPENSES], text => {
-    const { weeks } = parseJson(text);
+    const { weeks, months = [] } = parseJson(text);
     const seen = new Set();
     if (!Array.isArray(weeks)) throw new Unusable('weeks must be an array');
     for (const [index, week] of weeks.entries()) {
@@ -231,6 +240,15 @@ export function createExpenseReader(source) {
       }
       seen.add(start);
     }
-    return { weeks: weeks.sort((a, b) => b.start.localeCompare(a.start)) };
+    // Income is optional: a file without `months` still serves its weeks.
+    if (!Array.isArray(months)) throw new Unusable('months must be an array');
+    for (const [index, value] of months.entries()) {
+      if (!expenseMonth(value) || seen.has(value.month)) throw new Unusable(`month ${index + 1}`);
+      seen.add(value.month);
+    }
+    return {
+      weeks: weeks.sort((a, b) => b.start.localeCompare(a.start)),
+      months: months.sort((a, b) => b.month.localeCompare(a.month)),
+    };
   }));
 }
