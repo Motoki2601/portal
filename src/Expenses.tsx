@@ -126,7 +126,8 @@ function Fold({ title, hint, onToggle, children }: { title: string; hint: string
   </details>;
 }
 
-function History({ weeks, month }: { weeks: Week[]; month?: Month }) {
+/** Below a monthly balance the week is shown smaller. */
+function History({ weeks, below }: { weeks: Week[]; below: boolean }) {
   const [selected, select] = useState('');
   const [trendOpen, setTrendOpen] = useState(false);
   const week = weeks.find(w => w.start === selected) ?? weeks[0];
@@ -135,15 +136,14 @@ function History({ weeks, month }: { weeks: Week[]; month?: Month }) {
     {weeks.map(w => <option key={w.start} value={w.start}>{range(w)}</option>)}
   </select>;
   return <>
-    {month && <Balance month={month} />}
     <section className="panel p-5">
-      {month && <div className="mb-3">{picker}</div>}
+      {below && <div className="mb-3">{picker}</div>}
       <h2 className="font-bold">この週の支出</h2>
-      <p className={'leading-tight font-bold tabular-nums ' + (month ? 'my-1 text-2xl' : 'text-[2.625rem] tracking-normal whitespace-nowrap')}>
-        {week.total.toLocaleString('ja-JP')}<span className={month ? '' : 'ml-0.5 text-xl'}>円</span></p>
+      <p className={'leading-tight font-bold tabular-nums ' + (below ? 'my-1 text-2xl' : 'text-[2.625rem] tracking-normal whitespace-nowrap')}>
+        {week.total.toLocaleString('ja-JP')}<span className={below ? '' : 'ml-0.5 text-xl'}>円</span></p>
       <p className="mt-1">{weekWords(week)}</p>
       <p className="text-sm text-muted tabular-nums">前週 {yen(week.previous)}</p>
-      {!month && <div className="mt-4">{picker}</div>}
+      {!below && <div className="mt-4">{picker}</div>}
     </section>
     <section className="panel">
       <Fold title="費目別の支出" hint={week.total ? `一番多いのは${rows[0][0]} ${yen(rows[0][1])}` : '記録なし'}>
@@ -171,11 +171,13 @@ function History({ weeks, month }: { weeks: Week[]; month?: Month }) {
 export default function Expenses({ user }: { user: User }) {
   const { data, failed } = useApi<{ weeks: Week[]; months?: Month[] }>(user, '/life/expenses');
   useMarkSeen(user.uid, 'expenses', latestExpenses(data));
+  const month = data?.months?.[0];
   return <div className="space-y-4 pb-8">
-    <PageHeading title="家計レポート" detail={'マネーフォワード ME・' + (data?.months?.length ? '収入と支出' : '日曜から土曜までの支出')} />
+    <PageHeading title="家計レポート" detail={'マネーフォワード ME・' + (month ? '収入と支出' : '日曜から土曜までの支出')} />
     {data && failed && <StaleNotice />}
+    {month && <Balance month={month} />}
     {!data && failed ? <p role="alert">家計レポートを取得できませんでした。時間をおいて開き直してください。</p>
       : !data ? <p role="status">読み込み中…</p>
-      : data.weeks.length ? <History weeks={data.weeks} month={data.months?.[0]} /> : <p>保存済みの週はありません。</p>}
+      : data.weeks.length ? <History weeks={data.weeks} below={Boolean(month)} /> : <p>保存済みの週はありません。</p>}
   </div>;
 }

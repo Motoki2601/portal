@@ -24,7 +24,7 @@
 `specs/006-balance-report/mock.html`（金額は架空）
 
 ## 変更するファイル
-- `src/Expenses.tsx`、`src/expenseWords.ts`、`test/updates.test.mjs`
+- `src/Expenses.tsx`、`src/expenseWords.ts`、`src/seen.ts`、`src/Fresh.tsx`、`test/updates.test.mjs`、`test/navigation.test.mjs`
 - `server/life-reading.mjs`、`server/test/life-reading.test.mjs`、`server/README.md`
 
 ## 確認方法

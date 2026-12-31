@@ -95,6 +95,11 @@ test('expense page puts the balance of the newest month above the week', async t
   const [balance, spent] = view.container.querySelectorAll('section');
   assert.equal(balance.textContent, '1月の収支（24日まで）+1,000円入ったお金の80%を使いました。今のところ黒字です。収入5,000円支出4,000円');
   assert.match(spent.textContent, /この週の支出1,500円/);
+
+  globalThis.fetch = async () => Response.json({ weeks: [], months: [{ month: '2026-01', through: '2026-01-24', income: 5000, expense: 4000 }] });
+  await view.render({ user: { uid: 'B', getIdToken: async () => 'B' } });
+  await act(async () => {});
+  assert.match(view.text(), /1月の収支（24日まで）\+1,000円.*保存済みの週はありません。/);
 });
 
 test('the words under the amounts follow fixed rules', async () => {
