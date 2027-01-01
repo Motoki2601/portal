@@ -57,7 +57,7 @@ export default function WishlistPage({ user }: Props) {
           selectedTag={selectedTag}
           sortOptions={SORT_OPTIONS}
           sortKey={sortKey}
-          doneLabel="買った・やめたも表示"
+          doneLabel="「買った・やめた」を表示"
           showDone={showPurchased}
           onTagChange={setSelectedTag}
           onSortChange={setSortKey}

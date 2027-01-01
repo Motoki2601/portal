@@ -4,7 +4,18 @@ import { AppError, invalid } from './application.mjs';
 import { createCommerceTools } from './tools.mjs';
 import { serialize } from './firestore.mjs';
 
-export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, explainersReader = null, readCalendar = null, alcoholReader = null, newsReader = null, log = () => {} }) {
+async function readJson(req, maxBytes) {
+  if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw invalid('Content-Type must be application/json');
+  const chunks = await new Promise((resolve, reject) => {
+    let size = 0; const parts = [];
+    req.on('data', chunk => { size += chunk.length; if (size <= maxBytes) parts.push(chunk); });
+    req.on('end', () => size > maxBytes ? reject(new AppError('INVALID_ARGUMENT', 'Body too large', 413)) : resolve(parts));
+    req.on('error', reject);
+  });
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw invalid('Invalid JSON'); }
+}
+
+export function createApi({ application, verifyToken, allowedOrigins, allowedUids, readLifeReading = null, readLifeSupplies = null, readLifeUpdates = null, readLifeWishlist = null, saveLifeWish = null, readLifeRecipes = null, readExpenses = null, readLifeInsights = null, explainersReader = null, readCalendar = null, alcoholReader = null, newsReader = null, log = () => {} }) {
   if (!allowedOrigins?.length || !allowedUids?.length) throw Error('Origins and uid allowlists must be configured');
   return createServer(async (req, res) => {
     const requestId = randomUUID();
@@ -55,6 +66,11 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
         if (url.search) throw invalid('Query parameters are not accepted');
         if (!readLifeWishlist) throw new AppError('UNAVAILABLE', 'Life wishlist is not configured', 503, true);
         send(200, await readLifeWishlist()); return;
+      }
+      if (req.method === 'POST' && url.pathname === '/life/wishlist') {
+        if (url.search) throw invalid('Query parameters are not accepted');
+        if (!saveLifeWish) throw new AppError('UNAVAILABLE', 'Saving to Life is not configured', 503, true);
+        send(200, await saveLifeWish(await readJson(req, 64 * 1024))); return;
       }
       if (req.method === 'GET' && url.pathname === '/life/recipes') {
         if (url.search) throw invalid('Query parameters are not accepted');
@@ -113,17 +129,9 @@ export function createApi({ application, verifyToken, allowedOrigins, allowedUid
       }
       if (req.method === 'POST' && ['/user-observations', '/imports/amazon-csv', '/purchase-history/match-products', '/corrections', '/product-usage', '/recommendations', '/tools/call'].includes(url.pathname)) {
         if (url.search) throw invalid('Query parameters are not accepted');
-        if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw invalid('Content-Type must be application/json');
-        const chunks = await new Promise((resolve, reject) => {
-          // Recommendations allow five researched alternatives and long URLs/text.
-          // The tool envelope must accept the same payload as the direct route.
-          const maxBytes = ['/imports/amazon-csv', '/recommendations', '/tools/call'].includes(url.pathname) ? 256 * 1024 : 8192;
-          let size = 0; const parts = [];
-          req.on('data', chunk => { size += chunk.length; if (size <= maxBytes) parts.push(chunk); });
-          req.on('end', () => size > maxBytes ? reject(new AppError('INVALID_ARGUMENT', 'Body too large', 413)) : resolve(parts));
-          req.on('error', reject);
-        });
-        let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw invalid('Invalid JSON'); }
+        // Recommendations allow five researched alternatives and long URLs/text.
+        // The tool envelope must accept the same payload as the direct route.
+        const body = await readJson(req, ['/imports/amazon-csv', '/recommendations', '/tools/call'].includes(url.pathname) ? 256 * 1024 : 8192);
         if (url.pathname === '/tools/call') {
           if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['name', 'arguments'].includes(k))) throw invalid('Invalid tool call');
           send(200, await createCommerceTools({ application, uid, requestId }).execute(body.name, body.arguments)); return;

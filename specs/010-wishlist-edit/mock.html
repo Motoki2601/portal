@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>欲しいものを画面から編集する見本（架空のデータ）</title>
+<style>
+  :root { --accent: #0069d1; --ink: #1a1a1a; --muted: #595959; --edge: #666; --paper: #f7f6f3; --line: #e4e1da; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 30rem; padding: 1rem 1rem 8rem; background: var(--paper); color: var(--ink); font: 16px/1.7 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif; }
+  h1 { margin: .5rem 0 0; font-size: 1.75rem; line-height: 1.5; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button, select { cursor: pointer; }
+  :focus-visible { outline: 4px solid #000; outline-offset: 2px; box-shadow: 0 0 0 2px #ffd43d; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; }
+  .field { display: block; width: 100%; min-height: 48px; padding: .6rem 1rem; border: 1px solid var(--edge); border-radius: 8px; background: #fff; }
+  .btn { min-height: 48px; padding: 0 1rem; border: 1px solid var(--accent); border-radius: 8px; background: #fff; color: var(--accent); font-weight: bold; white-space: nowrap; }
+  .solid { background: var(--accent); color: #fff; }
+  .text { min-height: 44px; padding: 0 .5rem; border: 0; background: none; color: var(--accent); font-weight: bold; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+  .row > .field { flex: 1; min-width: 0; }
+  article { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  article h2 { margin: .5rem 0 0; font-size: 1.125rem; line-height: 1.4; overflow-wrap: anywhere; }
+  article select { min-height: 44px; padding: 0 .5rem; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-size: .875rem; font-weight: bold; }
+  .show { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .25rem; cursor: pointer; }
+  .show input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .done { background: #efece5; } .done h2 { color: var(--muted); text-decoration: line-through; }
+  .stars { color: var(--accent); letter-spacing: .1em; }
+  article p { margin: .5rem 0 0; overflow-wrap: anywhere; }
+  #toast { position: fixed; inset: auto 1rem 1rem; max-width: 28rem; margin: auto; padding: .5rem .5rem .5rem 1rem; border-radius: 12px; background: var(--ink); color: #fff; }
+  #toast .text { color: #9fd0ff; }
+  dialog { width: 100%; max-width: 30rem; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; background: var(--paper); color: inherit; }
+  .bar { position: sticky; top: 0; z-index: 1; padding: .25rem .5rem; border-bottom: 1px solid var(--line); background: #fff; }
+  form { padding: 1rem; display: grid; gap: 1rem; }
+  label b, legend { display: block; margin-bottom: .25rem; font-weight: bold; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; }
+  .ranks { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+  .ranks label { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; }
+  .ranks input { position: absolute; opacity: 0; }
+  .ranks label:has(:checked) { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: bold; }
+  .ranks label:has(:focus-visible) { outline: 4px solid #000; outline-offset: 2px; }
+  .error { margin: .25rem 0 0; color: #b00020; font-size: .875rem; font-weight: bold; }
+  [hidden] { display: none !important; }
+</style>
+
+<h1>欲しいものリスト</h1>
+<p class="muted" style="margin:.25rem 0 1rem"><span id="count"></span>件　<span id="saving" role="status"></span></p>
+<div class="row"><input id="new" class="field" aria-label="追加するものの名前" placeholder="欲しいものの名前"><button id="add" class="btn solid">追加</button></div>
+<div class="row" style="margin-top:1rem"><select id="tag" class="field" aria-label="タグで絞り込み"></select><select id="sort" class="field" aria-label="並び替え"><option value="rank">優先度順</option><option value="price">価格：高い順</option></select></div>
+<label class="show"><input type="checkbox" id="closed"> 「買った・やめた」を表示</label>
+<div id="list"></div>
+<div id="toast" class="row" hidden><span id="said" role="status"></span><button id="undo" class="text">元に戻す</button></div>
+
+<dialog id="editor" aria-label="編集">
+  <div class="bar row"><button id="close" class="text">‹ 閉じる</button><button id="cancel" class="text">変更をやめる</button></div>
+  <form novalidate>
+    <p class="muted small" style="margin:0">閉じると保存します。</p>
+    <label><b>名前</b><input name="name" class="field"><span id="bad-name" class="error" hidden>名前を入れてください</span></label>
+    <label><b>値段（円）</b><input name="price" class="field" inputmode="numeric" placeholder="空なら値段未定"><span id="bad-price" class="error" hidden>0以上の数字で入れてください</span></label>
+    <fieldset><legend>優先度（5が最も高い）</legend><div class="ranks" id="ranks"></div></fieldset>
+    <label><b>欲しい理由</b><textarea name="why" class="field" rows="2"></textarea></label>
+    <label><b>次にすること</b><textarea name="next" class="field" rows="2"></textarea></label>
+    <label><b>商品ページのURL</b><input name="url" class="field" inputmode="url" placeholder="https://"><span id="bad-url" class="error" hidden>https:// か http:// で始まるURLを入れてください</span></label>
+    <label><b>タグ（「、」で区切る）</b><input name="tags" class="field"></label>
+    <label><b>メモ</b><textarea name="memo" class="field" rows="4"></textarea></label>
+  </form>
+</dialog>
+
+<script>
+  // 動きを見るための見本。どこにも保存しない。
+  const STATUS = ['気になる', '比較中', '買うと決めた', '買った', 'やめた'];
+  const $ = id => document.getElementById(id);
+  const form = document.querySelector('form');
+  let items = [
+    { id: 1, name: '朝に使う器', price: 0, rank: 4, status: 1, why: '朝食を一皿にまとめたい', next: '店で大きさを見る', url: '', tags: ['キッチン'], memo: '' },
+    { id: 2, name: '架空の棚', price: 3000, rank: 3, status: 0, why: '', next: '', url: 'https://example.com/', tags: ['収納'], memo: '幅60cmまで' },
+    { id: 3, name: '架空の時計', price: 5000, rank: 5, status: 3, why: '', next: '', url: '', tags: ['家電'], memo: '' },
+    { id: 4, name: '架空の帽子', price: 0, rank: 2, status: 4, why: '', next: '', url: '', tags: ['服'], memo: '' },
+  ];
+  let editing, before, timer;
+  $('ranks').innerHTML = [1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="rank" value="${n}">${n}</label>`).join('');
+
+  function el(tag, text, className) { const e = document.createElement(tag); e.textContent = text; if (className) e.className = className; return e; }
+  function draw() {
+    const tag = $('tag').value, tags = [...new Set(items.flatMap(i => i.tags))].sort();
+    $('tag').replaceChildren(new Option('すべてのタグ', ''), ...tags.map(t => new Option(`#${t}`, t, false, t === tag)));
+    const open = items.filter(i => ($('closed').checked || i.status < 3) && (!$('tag').value || i.tags.includes($('tag').value)));
+    $('count').textContent = open.length;
+    $('list').replaceChildren(...open.sort((a, b) => b[$('sort').value] - a[$('sort').value]).map(item => {
+      const card = el('article', '', item.status < 3 ? '' : 'done'), top = el('div', '', 'row'), select = el('select', ''), bottom = el('div', '', 'row');
+      select.ariaLabel = `${item.name}の状態`;
+      STATUS.forEach((s, n) => select.add(new Option(s, n, false, n === item.status)));
+      select.onchange = () => { const old = item.status; item.status = +select.value; change(`「${STATUS[item.status]}」にしました`, () => { item.status = old; }); };
+      const stars = el('span', '★'.repeat(item.rank) + '☆'.repeat(5 - item.rank), 'stars');
+      top.append(stars, select);
+      const edit = el('button', '編集', 'text'); edit.ariaLabel = `${item.name}を編集`; edit.onclick = () => openEditor(item);
+      bottom.append(el('b', item.price ? `¥${item.price.toLocaleString()}` : '値段未定'), edit);
+      card.append(top, el('h2', item.name));
+      if (item.why) card.append(el('p', `欲しい理由：${item.why}`, 'small'));
+      if (item.next) card.append(el('p', `次にすること：${item.next}`, 'small'));
+      card.append(bottom);
+      return card;
+    }));
+  }
+  function change(text, undo) {
+    draw();
+    $('saving').textContent = '保存中…'; clearTimeout(timer); timer = setTimeout(() => { $('saving').textContent = '保存しました'; }, 2000);
+    $('toast').hidden = !undo;
+    if (undo) { $('said').textContent = text; $('undo').onclick = () => { undo(); change(); }; }
+  }
+  function openEditor(item) {
+    editing = item;
+    for (const key of ['name', 'why', 'next', 'url', 'memo']) form[key].value = item[key];
+    form.price.value = item.price || ''; form.tags.value = item.tags.join('、'); form.rank.value = item.rank;
+    for (const key of ['name', 'price', 'url']) $(`bad-${key}`).hidden = true;
+    before = JSON.stringify(values());
+    $('toast').hidden = true; $('editor').showModal(); $('editor').scrollTop = 0;
+  }
+  const values = () => ({ name: form.name.value.trim(), price: Number(form.price.value.replaceAll(',', '')), rank: +form.rank.value, why: form.why.value, next: form.next.value, url: form.url.value.trim(), tags: form.tags.value.split(/[、,]/).map(t => t.trim()).filter(Boolean), memo: form.memo.value });
+  function closeEditor() {
+    const next = values();
+    const bad = { name: !next.name, price: !(next.price >= 0), url: !!next.url && !/^https?:\/\/./.test(next.url) };
+    for (const key in bad) $(`bad-${key}`).hidden = !bad[key];
+    const first = Object.keys(bad).find(key => bad[key]);
+    if (first) { form[first].focus(); return; }
+    $('editor').close();
+    if (JSON.stringify(next) !== before) { Object.assign(editing, next); change(); }
+  }
+  $('close').onclick = closeEditor;
+  $('editor').oncancel = event => { event.preventDefault(); closeEditor(); };
+  form.onsubmit = event => event.preventDefault();
+  $('cancel').onclick = () => $('editor').close();
+  $('add').onclick = () => {
+    const name = $('new').value.trim();
+    if (!name) { $('new').focus(); return; }
+    items.push({ id: Date.now(), name, price: 0, rank: 3, status: 0, why: '', next: '', url: '', tags: [], memo: '' });
+    $('new').value = ''; change();
+  };
+  for (const id of ['tag', 'sort', 'closed']) $(id).onchange = draw;
+  draw();
+</script>
+</html>
