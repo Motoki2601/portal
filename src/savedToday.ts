@@ -4,7 +4,7 @@ import { useApi } from './useApi';
 
 // The last schedule and supplies stay on this device, so that the home screen has something to
 // show the moment it is opened, even before the login has been checked. Nothing else is kept
-// here (see specs/004-instant-today). Signing out, or another user signing in, removes it.
+// here (see specs/004-instant-today); wishEdits.ts keeps unsaved changes to the wishlist. Signing out, or another user signing in, removes it.
 // Change the number when the shape of the kept data changes.
 const KEY = 'portal-today:1';
 type Path = '/calendar/events' | '/life/supplies';

@@ -17,6 +17,7 @@ import { menuOf } from './menu';
 import type { View } from './types';
 import { japanDay } from './japanDay';
 import { loadApi } from './useApi';
+import { startWishEdits } from './wishEdits';
 import { hasSavedToday, keepSavedTodayOf } from './savedToday';
 
 export default function App() {
@@ -32,7 +33,9 @@ export default function App() {
 
   // An effect, so that it runs after the screens of the previous user have stopped writing.
   useEffect(() => {
-    if (user !== undefined) keepSavedTodayOf(user?.uid);
+    if (user === undefined) return;
+    keepSavedTodayOf(user?.uid);
+    return startWishEdits(user);
   }, [user]);
 
   // Fetch the lists while the home screen is shown, so that they open without a wait. The others

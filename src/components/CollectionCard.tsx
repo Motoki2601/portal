@@ -12,13 +12,14 @@ interface Props {
   linkLabel: string;
   notes: { label: string; text: string }[];
   done: boolean;
-  doneLabel: string;
-  badge?: string;
+  doneLabel?: string;
+  status?: ReactNode; // 右上に置く
+  action?: ReactNode; // 下の段の右端に置く
   children?: ReactNode; // メモと違い、開かなくても出す
 }
 
 export default function CollectionCard({
-  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel, badge, children,
+  name, rank, rankLabel, price, tags, url, linkLabel, notes, done, doneLabel, status, action, children,
 }: Props) {
   const [expanded, setExpanded] = useState(false);
   const filled = notes.filter(note => note.text);
@@ -27,7 +28,7 @@ export default function CollectionCard({
     <article className={`panel p-5 ${done ? 'bg-subtle' : ''}`}>
       <div className="flex items-center justify-between gap-3">
         <Rank label={rankLabel} value={rank} />
-        {badge && <p className="rounded-sm border border-line px-1.5 text-xs font-bold">{badge}</p>}
+        {status}
       </div>
       <div className="mt-2 flex items-start justify-between gap-4">
         <h2 className={`min-w-0 text-lg leading-snug font-bold wrap-anywhere ${done ? 'text-muted line-through' : ''}`}>{name}</h2>
@@ -51,8 +52,8 @@ export default function CollectionCard({
         </dl>
       )}
 
-      {(done || filled.length > 0 || url) && <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1">
-        {done && <p className="flex items-center gap-1.5 text-sm text-muted"><Check size={16} aria-hidden="true" />{doneLabel}</p>}
+      {(doneLabel || filled.length > 0 || url || action) && <div className="mt-4 flex flex-wrap items-center justify-between gap-y-1">
+        {doneLabel && <p className="flex items-center gap-1.5 text-sm text-muted"><Check size={16} aria-hidden="true" />{doneLabel}</p>}
         <div className="-mr-2 ml-auto flex items-center">
           {filled.length > 0 && (
             <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}
@@ -65,6 +66,7 @@ export default function CollectionCard({
               <ExternalLink size={18} />
             </a>
           )}
+          {action}
         </div>
       </div>}
     </article>

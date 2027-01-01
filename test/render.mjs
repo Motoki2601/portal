@@ -6,6 +6,8 @@ const dom = new JSDOM('<!doctype html><body></body>', { url: 'https://portal.exa
 for (const name of ['window', 'document', 'history']) {
   Object.defineProperty(globalThis, name, { configurable: true, value: name === 'window' ? dom.window : dom.window[name] });
 }
+// jsdom has no dialogs.
+dom.window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const { act, createElement } = await import('react');

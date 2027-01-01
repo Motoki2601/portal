@@ -12,7 +12,7 @@ export default function RecipeCard({ item }: { item: RecipeItem }) {
       linkLabel="レシピを開く"
       notes={[{ label: '材料', text: item.ingredients }, { label: 'メモ', text: item.memo }]}
       done={item.cooked}
-      doneLabel="作った"
+      doneLabel={item.cooked ? '作った' : undefined}
     />
   );
 }

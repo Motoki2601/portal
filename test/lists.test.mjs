@@ -30,7 +30,7 @@ async function open(t, Page, path, items) {
 
 const entry = (name, extra) => ({ id: name, name, url: '', tags: [], rank: 3, memo: '', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...extra });
 
-test('wishlist sorts, filters and shows bought items only when asked, with nothing to edit', async t => {
+test('wishlist sorts, filters and shows bought items only when asked', async t => {
   const wish = (name, extra) => entry(name, { price: 0, purchased: false, ...extra });
   const view = await open(t, WishlistPage, '/life/wishlist', [
     wish('椅子', { price: 3000, rank: 2, tags: ['家具'], memo: '1行目\n2行目' }),
@@ -49,9 +49,9 @@ test('wishlist sorts, filters and shows bought items only when asked, with nothi
   }
   await view.change(view.get('タグで絞り込み'), '家具');
   assert.deepEqual(view.names(), ['机', '椅子']);
-  const buttons = [...view.container.querySelectorAll('button')];
-  assert.deepEqual(buttons.map(b => b.textContent), ['メモ']);
-  await act(async () => buttons[0].click());
+  const memos = [...view.container.querySelectorAll('button')].filter(b => b.textContent === 'メモ');
+  assert.equal(memos.length, 1);
+  await act(async () => memos[0].click());
   assert(view.text().includes('1行目\n2行目'));
 });
 
@@ -92,6 +92,7 @@ test('recipes show ingredients and cooked dishes only when asked', async t => {
   const recipe = (name, extra) => entry(name, { ingredients: '', cooked: false, ...extra });
   const view = await open(t, RecipePage, '/life/recipes', [recipe('汁物', { ingredients: '水' }), recipe('焼き物', { rank: 4, cooked: true })]);
   assert.deepEqual(view.names(), ['汁物']);
+  assert(!view.text().includes('作った') || view.text().includes('作った済み'));
   await act(async () => view.container.querySelector('button').click());
   assert(view.text().includes('材料水'));
   await view.change(view.done());
