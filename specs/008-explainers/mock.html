@@ -146,7 +146,7 @@ const $=i=>document.getElementById(i);
 const L=[['AIエージェントの仕組み','1月1日(金)'],['ログインで本人を確かめる流れ','12月30日(水)'],['画面とサーバーの役割のちがい','12月27日(日)'],['アプリが公開されるまで','12月20日(日)'],['データベースって何をするもの？','11月8日(日)']];
 const I={cal:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',bar:'M4 4v16h16M9 16v-4M13 16V8M17 16v-6',list:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',book:'M12 6v14M12 6C10 4 6 4 3 5v13c3-1 7-1 9 2 2-3 6-3 9-2V5c-3-1-7-1-9 1'};
 const list=['リスト',I.list,['欲しいもの','食事','お酒','読書']],today=['今日',I.cal,['今日']];
-const P={B:[today,['読む',I.book,['ニュース','解説','アップデート']],['振り返り',I.bar,['家計','使い方']],list]};
+const P={B:[today,['読む',I.book,['ニュース','解説','アップデート']],list,['振り返り',I.bar,['家計','使い方']]]};
 let plan='B',tab='今日',doc=-1;
 const go=(t,d=-1)=>{tab=t;doc=d;draw()};
 const draw=()=>{const M=$('main'),cur=P[plan].find(m=>m[2].includes(tab));
