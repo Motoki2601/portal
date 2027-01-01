@@ -21,7 +21,7 @@
 ## 画面
 - メニューは `src/menu.ts`。`specs/002-navigation-and-new/` も直した
 - 「読む」の「解説」（`src/Explainers.tsx`）に一覧を出し、選ぶと枠いっぱいに中身を出す
-- 開いた解説は履歴に1件積む。「一覧」、スマホの「戻る」、「解説」のタブのどれでも一覧に戻る
+- 開いた解説は履歴に1件積む。「一覧」、スマホの「戻る」、「解説」のタブのどれでも一覧に戻る。開いたまま隣のタブへ移るときは、この1件を取り除く
 
 ## 動く図の安全
 - iframe に `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` を付ける。`allow-same-origin` を付けないので、ポータルの画面、ログイン情報、保存内容を読めない

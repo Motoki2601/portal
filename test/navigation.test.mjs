@@ -156,6 +156,12 @@ test('an explainer opens from the list, and the back gesture, the button and the
     assert.equal(frame(), null);
     assert.deepEqual(rows(), list);
   }
+  // Leaving an open page for another tab leaves no extra entry behind.
+  await openFirst();
+  await view.click('アップデート', 'main > [role=group] button');
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
+  await flush();
+  assert.deepEqual(view.current(), ['読む', 'アップデート']);
   await view.back();
   assert.deepEqual(view.current(), ['今日', undefined]);
 });

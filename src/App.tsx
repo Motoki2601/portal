@@ -1,5 +1,5 @@
 import Expenses from './Expenses';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
 import Portal from './Portal';
@@ -22,6 +22,7 @@ import { hasSavedToday, keepSavedTodayOf } from './savedToday';
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [view, setView] = useState<View>('today');
+  const leavingTo = useRef<View | undefined>(undefined);
   const [savedToday] = useState(hasSavedToday);
 
   useEffect(() => onAuthStateChanged(auth, next => {
@@ -52,18 +53,27 @@ export default function App() {
   useEffect(() => {
     history.replaceState({ view: 'today' }, '');
     const onPopState = (e: PopStateEvent) => {
-      setView((e.state?.view as View) ?? 'today');
+      const next = leavingTo.current;
+      leavingTo.current = undefined;
+      if (next) history.replaceState({ view: next }, '');
+      setView(next ?? (e.state?.view as View) ?? 'today');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const openView = (next: View) => {
-    if (next !== view) {
+    if (menuOf(next) === menuOf(view) && history.state?.explainer) {
+      // An open page has an entry of its own. Go back to the entry of the menu, then show the tab there.
+      if (!leavingTo.current) history.back();
+      leavingTo.current = next;
+      setView(next);
+    } else if (next !== view) {
+      leavingTo.current = undefined;
       if (menuOf(next) === menuOf(view)) history.replaceState({ view: next }, '');
       else history.pushState({ view: next }, '');
       setView(next);
-    } else if (history.state?.explainer) history.back(); // The tab of an open page leads to its list.
+    }
     window.scrollTo(0, 0);
   };
 
