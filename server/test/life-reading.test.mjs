@@ -331,6 +331,13 @@ test('monthly income and expense are optional, sorted newest first and checked',
   for (const patch of [{ month: '2026-13', through: '2026-13-01' }, { through: '2026-02-01' }, { through: '2026-01-32' }, { through: undefined }, { income: -1 }, { income: 1.5 }, { expense: '200' }, { balance: 100 }]) {
     await assert.rejects(read([{ ...january, ...patch }]), /month 1/);
   }
+  const split = { ...january, categories: { A: 150, B: 50 } };
+  assert.deepEqual(await read([split, february]), { weeks: [], months: [february, split] });
+  assert.deepEqual(await read([{ ...february, expense: 0, categories: {} }]), { weeks: [], months: [{ ...february, expense: 0, categories: {} }] });
+  for (const categories of [{ A: 150 }, { A: 250, B: -50 }, { A: 199.5, B: 0.5 }, { ' ': 200 }, { A: '200' }, [200], null]) {
+    await assert.rejects(read([{ ...january, categories }]), /month 1/);
+  }
+  await assert.rejects(read([{ ...split, details: [] }]), /month 1/);
   await assert.rejects(read([january, january]), /month 2/);
   await assert.rejects(read([null]), /month 1/);
   await assert.rejects(read({}), /months must be an array/);

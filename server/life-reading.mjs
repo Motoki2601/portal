@@ -213,10 +213,18 @@ export function createLifeInsightsReader(source) {
 const yen = n => Number.isSafeInteger(n) && n >= 0;
 const sentence = s => typeof s === 'string' && s.trim() && s.length <= 200;
 
+// Every amount must add up, so a category that was left out is noticed.
+const expenseCategories = (categories, total) => categories && typeof categories === 'object' && !Array.isArray(categories) &&
+  Object.entries(categories).every(([name, value]) => name.trim() && name.length <= 30 && yen(value)) &&
+  Object.values(categories).reduce((sum, value) => sum + value, 0) === total;
+
 // A month runs from its first day to its last; `through` is the last day the sums cover.
+// `categories` splits the expense and is missing from months saved before it was added.
 function expenseMonth(value) {
-  if (!value || typeof value !== 'object' || Object.keys(value).length !== 4) return false;
-  const { month, through, income, expense } = value;
+  if (!value || typeof value !== 'object') return false;
+  const { month, through, income, expense, categories } = value;
+  const split = Object.hasOwn(value, 'categories');
+  if (Object.keys(value).length !== (split ? 5 : 4) || (split && !expenseCategories(categories, expense))) return false;
   if (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month) || typeof through !== 'string' || !through.startsWith(`${month}-`)) return false;
   const date = new Date(through);
   return !Number.isNaN(+date) && date.toISOString().slice(0, 10) === through && yen(income) && yen(expense);
@@ -232,9 +240,7 @@ export function createExpenseReader(source) {
       const date = new Date(start);
       if (Object.keys(week).length !== 7 || seen.has(start) || date.getUTCDay() !== 0 ||
           date.toISOString().slice(0, 10) !== start || new Date(+date + 6 * 86400000).toISOString().slice(0, 10) !== end ||
-          !yen(total) || !yen(previous) || !categories || typeof categories !== 'object' || Array.isArray(categories) ||
-          !Object.entries(categories).every(([name, value]) => name.trim() && name.length <= 30 && yen(value)) ||
-          Object.values(categories).reduce((sum, value) => sum + value, 0) !== total ||
+          !yen(total) || !yen(previous) || !expenseCategories(categories, total) ||
           !Array.isArray(insights) || insights.length !== 3 || !insights.every(sentence) || !sentence(action)) {
         throw new Unusable(`week ${index + 1}`);
       }
