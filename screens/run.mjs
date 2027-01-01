@@ -41,7 +41,7 @@ async function open(browser, url, width, api) {
   page.on('pageerror', error => problems.add(`${width}px：画面のエラー ${error.message}`));
   page.on('console', message => {
     // The fixed clock is a script, which the frames of the reports refuse as they should.
-    const expected = message.text().startsWith("Blocked script execution in 'about:srcdoc'") || (api.down && message.text().startsWith('Failed to load resource'));
+    const expected = /^(Connecting to|Refused to connect to|Fetch API cannot load) .*https:\/\/example\.com\//.test(message.text()) || message.text().startsWith("Blocked script execution in 'about:srcdoc'") || (api.down && message.text().startsWith('Failed to load resource'));
     if (message.type() === 'error' && !expected) problems.add(`${width}px：コンソールのエラー ${message.text()}`);
   });
   await context.route(target => target.origin !== new URL(url).origin && target.protocol.startsWith('http'), route => {
@@ -116,6 +116,17 @@ async function look(browser, url, width) {
       await page.locator('main table button').first().click();
       await page.locator('main img').waitFor();
       await page.locator('main details').evaluateAll(all => all.forEach(one => { one.open = true; }));
+      await check(page, width, `${name}（1件）`);
+      await page.goBack();
+    }
+    if (name.endsWith('解説')) {
+      await page.locator('main li button').first().click();
+      const inside = page.frameLocator('main iframe');
+      await inside.getByRole('button').click();
+      if (await inside.getByRole('button').innerText() !== '動いた') problems.add(`${width}px「${name}」：解説の中のボタンが動かない`);
+      await inside.locator('#leaks:not(:text("確認中"))').waitFor();
+      const leaks = await inside.locator('#leaks').innerText();
+      if (leaks !== 'なし') problems.add(`${width}px「${name}」：解説の中からできてしまう（${leaks}）`);
       await check(page, width, `${name}（1件）`);
       await page.goBack();
     }
