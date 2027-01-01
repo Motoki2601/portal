@@ -11,7 +11,7 @@ const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6
 const READING = 'notes/reading_log.md';
 const SUPPLIES = ['inventory/derived/estimates.json', 'inventory/master/items.json', 'inventory/state/sync_state.json'];
 const UPDATES = 'docs/updates.json';
-const WISHLIST = 'lists/wishlist.json';
+export const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
 const INSIGHTS = 'docs/insights.html';
 const EXPENSES = 'finance/weekly.json';
@@ -27,9 +27,10 @@ function explainerPaths(text) {
   try { return [...new Set(JSON.parse(text).map(entry => entry?.id).filter(isExplainerId))].map(explainerPath); } catch { return []; }
 }
 
-// The repository, branch and files are fixed here; request input never reaches git.
-// Resolves to path -> { text } or { error }, so one missing file does not fail the others.
-async function cloneFiles(privateKey, run, time) {
+export const LIFE_REPOSITORY = 'git@github.com:Motoki2601/Personal-OS-Life.git';
+
+// Gives `work` an empty folder and the environment with which git uses the key, then removes both.
+export async function withLifeKey(privateKey, work) {
   const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
   try {
     const key = join(directory, 'key');
@@ -37,7 +38,17 @@ async function cloneFiles(privateKey, run, time) {
     await writeFile(key, privateKey, { mode: 0o600 });
     await writeFile(hosts, hostKey, { mode: 0o600 });
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
-    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
+    return await work(directory, env);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+// The repository, branch and files are fixed here; request input never reaches git.
+// Resolves to path -> { text } or { error }, so one missing file does not fail the others.
+function cloneFiles(privateKey, run, time) {
+  return withLifeKey(privateKey, async (directory, env) => {
+    await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', LIFE_REPOSITORY, join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
     const show = async path => {
       try {
         const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
@@ -59,15 +70,13 @@ async function cloneFiles(privateKey, run, time) {
       files.set(NEWS, { text: paths });
     } catch (error) { files.set(NEWS, { error }); }
     return files;
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+  });
 }
 
 // The message reaches the log, so it may name a file, an entry number and a known field, never what
 // a file contains. JSON.parse and git quote the content in theirs, so those are replaced.
-class Unusable extends Error {}
-const reasoned = (reason, cause) => Object.assign(Error(reason, { cause }), { logReason: reason });
+export class Unusable extends Error {}
+export const reasoned = (reason, cause) => Object.assign(Error(reason, { cause }), { logReason: reason });
 
 function parseJson(text, name = 'the file') {
   try { return JSON.parse(text); } catch { throw new Unusable(`${name} is not valid JSON`); }
@@ -83,12 +92,17 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
   let saved = null;
   let pending = null;
   let warming = null;
+  const written = new Map(); // path -> { text, at }: what the portal itself saved last.
   function load() {
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
     if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
     pending ??= cloneFiles(privateKey, run, startedAt)
-      .then(files => (saved = { files, startedAt }))
+      .then(files => {
+        // This clone may have begun before the portal's own change was pushed.
+        for (const [path, { text, at }] of written) if (at >= startedAt) files.set(path, { text });
+        return (saved = { files, startedAt });
+      })
       .finally(() => { pending = null; });
     return pending;
   }
@@ -97,6 +111,11 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
     // Clones when the server starts, before the first request has been authorized. Cloud Run can
     // pause this between requests until it fails, so a request then clones by itself.
     warm() { warming ??= load().then(() => {}, () => {}); },
+    // Call this after a push, so that the next request shows the change without a new clone.
+    replace(path, text) {
+      written.set(path, { text, at: now().getTime() });
+      saved?.files.set(path, { text });
+    },
     // A file that is missing or that `parse` rejects drops the saved files, so a corrected
     // file is read at the next request instead of after five minutes.
     async read(paths, parse) {
@@ -218,8 +237,10 @@ function parseList(text, fields, optional = {}) {
   return { items: entries };
 }
 
+export const parseWishlist = text => parseList(text, WISH_FIELDS, WISH_OPTIONAL);
+
 export function createLifeWishlistReader(source) {
-  return source && (() => source.read([WISHLIST], text => parseList(text, WISH_FIELDS, WISH_OPTIONAL)));
+  return source && (() => source.read([WISHLIST], parseWishlist));
 }
 
 export function createLifeRecipesReader(source) {

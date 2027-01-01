@@ -203,6 +203,41 @@ save_recommendation Toolの成功応答は `{recommendationId}` のみ。保存s
 
 One clone reads the files of all these routes. Each instance keeps them in memory for five minutes, and simultaneous requests, to the same or different routes, share one clone. A file that is missing or unusable fails only its own route, and the next request clones again. The first clone starts with the instance, before any request, and its result is served only to authorized requests. An update to Life can therefore take up to five minutes to appear. Authentication, days left and snoozing are still evaluated on every request, and failures are not kept. When a file cannot be used, the log entry (`code: INTERNAL`) has a `reason` with the file, entry number and field, never the content; the response does not.
 
+## Life wishlist saving
+
+`POST /life/wishlist` saves one change to `lists/wishlist.json` on the main branch of Life and returns the whole list, like the `GET`. It uses the same authentication. The body is `{"add": {"id": <new UUID>, "name"}}` or `{"seen": <the whole item as it was shown>, "changes": {...}}`; `changes` accepts only `name`, `price`, `url`, `rank`, `tags`, `memo`, `why`, `next` and `status` (see `specs/010-wishlist-edit/design.md`).
+
+- A request that is already in the list succeeds without a commit, so a request whose answer was lost can be sent again. An item that differs from `seen` gives 409 `CONFLICT`.
+- Saves run one at a time, each from a fresh clone. When something else reached main first, the save starts again, up to three times. It never forces a push.
+- Only this path uses `LIFE_GITHUB_WRITE_KEY`. Without it, the `POST` returns 503 and everything else works. GitHub cannot limit the key to one file; `life-writing.mjs` does.
+
+書き込み用の鍵の登録（最初の1回だけ、本人がCloud Shellで行う）。
+
+1. 鍵を作り、公開する側を表示する。
+
+   ```bash
+   ssh-keygen -q -t ed25519 -N '' -C portal-wishlist-write -f ~/life-write && cat ~/life-write.pub
+   ```
+
+2. 表示された1行を https://github.com/Motoki2601/Personal-OS-Life/settings/keys/new の「Key」に貼る。「Title」は `portal-wishlist-write` とし、「Allow write access」にチェックを入れて追加する。
+3. 秘密の側を Secret Manager に入れ、APIに割り当てて、手元の鍵を消す。
+
+   ```bash
+   (
+   set -euo pipefail
+   PROJECT=wishlist-app-dcd2e
+   RUNTIME=$(gcloud run services describe portal-commerce-api --region asia-northeast1 --project $PROJECT --format='value(spec.template.spec.serviceAccountName)')
+   test -n "$RUNTIME"
+   gcloud secrets create life-github-write-key --project $PROJECT --replication-policy automatic --data-file ~/life-write
+   gcloud secrets add-iam-policy-binding life-github-write-key --project $PROJECT --role roles/secretmanager.secretAccessor --member "serviceAccount:$RUNTIME"
+   gcloud run services update portal-commerce-api --region asia-northeast1 --project $PROJECT --update-secrets LIFE_GITHUB_WRITE_KEY=life-github-write-key:latest
+   rm ~/life-write ~/life-write.pub
+   echo 完了
+   )
+   ```
+
+止めるときは、GitHubの同じ画面でこの鍵を消す。
+
 ## Alcohol reading
 
 `GET /life/alcohols` returns the records under `alcohols/records/` on the main branch of the Life repository, and `GET /life/alcohols/{id}/photo` returns one photo. Both use the same authentication and `LIFE_GITHUB_DEPLOY_KEY` as Life reading, with a clone of their own. Records and photos stay in memory for five minutes. A photo over 4 MiB cannot be shown, but the list still can.
