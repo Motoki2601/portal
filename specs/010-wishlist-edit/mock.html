@@ -21,6 +21,9 @@
   article { margin-top: 1rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
   article h2 { margin: .5rem 0 0; font-size: 1.125rem; line-height: 1.4; overflow-wrap: anywhere; }
   article select { min-height: 44px; padding: 0 .5rem; border: 1px solid var(--edge); border-radius: 8px; background: #fff; font-size: .875rem; font-weight: bold; }
+  .show { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .25rem; cursor: pointer; }
+  .show input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .done { background: #efece5; } .done h2 { color: var(--muted); text-decoration: line-through; }
   .stars { color: var(--accent); letter-spacing: .1em; }
   article p { margin: .5rem 0 0; overflow-wrap: anywhere; }
   #toast { position: fixed; inset: auto 1rem 1rem; max-width: 28rem; margin: auto; padding: .5rem .5rem .5rem 1rem; border-radius: 12px; background: var(--ink); color: #fff; }
@@ -43,6 +46,8 @@
 <h1>欲しいものリスト</h1>
 <p class="muted" style="margin:.25rem 0 1rem"><span id="count"></span>件　<span id="saving" role="status"></span></p>
 <div class="row"><input id="new" class="field" aria-label="追加するものの名前" placeholder="欲しいものの名前"><button id="add" class="btn solid">追加</button></div>
+<div class="row" style="margin-top:1rem"><select id="tag" class="field" aria-label="タグで絞り込み"></select><select id="sort" class="field" aria-label="並び替え"><option value="rank">優先度順</option><option value="price">価格：高い順</option></select></div>
+<label class="show"><input type="checkbox" id="closed"> 買った・やめたも表示</label>
 <div id="list"></div>
 <div id="toast" class="row" hidden><span id="said" role="status"></span><button id="undo" class="text">元に戻す</button></div>
 
@@ -69,16 +74,20 @@
   let items = [
     { id: 1, name: '朝に使う器', price: 0, rank: 4, status: 1, why: '朝食を一皿にまとめたい', next: '店で大きさを見る', url: '', tags: ['キッチン'], memo: '' },
     { id: 2, name: '架空の棚', price: 3000, rank: 3, status: 0, why: '', next: '', url: 'https://example.com/', tags: ['収納'], memo: '幅60cmまで' },
+    { id: 3, name: '架空の時計', price: 5000, rank: 5, status: 3, why: '', next: '', url: '', tags: ['家電'], memo: '' },
+    { id: 4, name: '架空の帽子', price: 0, rank: 2, status: 4, why: '', next: '', url: '', tags: ['服'], memo: '' },
   ];
   let editing, before, timer;
   $('ranks').innerHTML = [1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="rank" value="${n}">${n}</label>`).join('');
 
   function el(tag, text, className) { const e = document.createElement(tag); e.textContent = text; if (className) e.className = className; return e; }
   function draw() {
-    const open = items.filter(i => i.status < 3);
+    const tag = $('tag').value, tags = [...new Set(items.flatMap(i => i.tags))].sort();
+    $('tag').replaceChildren(new Option('すべてのタグ', ''), ...tags.map(t => new Option(`#${t}`, t, false, t === tag)));
+    const open = items.filter(i => ($('closed').checked || i.status < 3) && (!$('tag').value || i.tags.includes($('tag').value)));
     $('count').textContent = open.length;
-    $('list').replaceChildren(...open.sort((a, b) => b.rank - a.rank).map(item => {
-      const card = el('article', ''), top = el('div', '', 'row'), select = el('select', ''), bottom = el('div', '', 'row');
+    $('list').replaceChildren(...open.sort((a, b) => b[$('sort').value] - a[$('sort').value]).map(item => {
+      const card = el('article', '', item.status < 3 ? '' : 'done'), top = el('div', '', 'row'), select = el('select', ''), bottom = el('div', '', 'row');
       select.ariaLabel = `${item.name}の状態`;
       STATUS.forEach((s, n) => select.add(new Option(s, n, false, n === item.status)));
       select.onchange = () => { const old = item.status; item.status = +select.value; change(`「${STATUS[item.status]}」にしました`, () => { item.status = old; }); };
@@ -127,6 +136,7 @@
     items.push({ id: Date.now(), name, price: 0, rank: 3, status: 0, why: '', next: '', url: '', tags: [], memo: '' });
     $('new').value = ''; change();
   };
+  for (const id of ['tag', 'sort', 'closed']) $(id).onchange = draw;
   draw();
 </script>
 </html>
