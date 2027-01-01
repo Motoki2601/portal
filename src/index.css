@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* 寸法・文字組み・罫線・フォーカス表示は、デジタル庁デザインシステムの
-   トークンとサンプル部品を参考にしている。背景はベージュ、カードは白。
+   トークンとサンプル部品を参考にしている。背景はベージュ、ヘッダー・メニュー・タブ・カードは白。
    ベージュと区切り線は、ニュースのHTML（lab の news/）と同じ色にそろえる。 */
 @theme {
   /* 端末に入っている書体だけを使う。配信すると、文字が出てから整うまで1秒近くかかる */
@@ -27,6 +27,8 @@
 }
 
 @layer components {
+  /* 中央に寄せた幅の外まで、画面の端から端まで白くする */
+  .band { @apply bg-white; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax); }
   .panel { @apply rounded-xl border border-line bg-white; }
   .field { @apply min-h-12 w-full min-w-0 rounded-lg border border-edge bg-white px-4 py-2.5 text-base leading-normal hover:border-black placeholder:text-muted; }
   select.field {

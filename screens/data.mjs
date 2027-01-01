@@ -55,7 +55,7 @@ export const ANSWERS = {
     weeks: [week('2030-02-03', '2030-02-09', 1234560, 1000000), week('2030-01-27', '2030-02-02', 1000000, 0), week('2029-12-30', '2030-01-05', 50000, 0)],
     months: [month('2030-02', '12', 3000000, 2234560), month('2030-01', '31', 3000000, 3100000), month('2029-11', '30', 3000000, 900000)],
   },
-  '/life/insights': { html: page('<style>body{background:#fff}article{border:1px solid #ccc;border-radius:12px;padding:16px}</style><article><h2>2/12（火）の振り返り</h2><p>架空の振り返りです。</p></article>') },
+  '/life/insights': { html: page('<style>body{margin:0!important;background:#fff}article{border:1px solid #ccc;border-radius:12px;padding:16px}</style><article><h2>2/12（火）の振り返り</h2><p>架空の振り返りです。</p></article>') },
   '/life/wishlist': {
     items: [
       wish('1', {

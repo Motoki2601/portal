@@ -19,14 +19,14 @@ export default function Shell({ view, onNavigate, onSignOut, children }: Props) 
   const sides = 'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]';
   return (
     <div className={fill ? 'flex h-dvh flex-col' : 'contents'}>
-      <header className={`border-b border-line bg-paper pt-[env(safe-area-inset-top)] ${sides} sm:sticky sm:top-0 sm:z-40`}>
+      <header className={`border-b border-line bg-white pt-[env(safe-area-inset-top)] ${sides} sm:sticky sm:top-0 sm:z-40`}>
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-8 px-4 sm:h-16 sm:px-6">
           <p className="font-bold whitespace-nowrap sm:max-md:hidden">PORTAL</p>
 
           {/* スマホでは画面下、広い画面ではヘッダーの中に置く */}
           <nav
             aria-label="メニュー"
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] sm:static sm:h-full sm:border-0 sm:p-0"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] sm:static sm:h-full sm:border-0 sm:p-0"
           >
             <ul className="grid grid-cols-3 sm:flex sm:h-full">
               {MENUS.map(({ id, label, tabs }) => {
@@ -62,7 +62,7 @@ export default function Shell({ view, onNavigate, onSignOut, children }: Props) 
         ? `mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col ${sides} pb-[calc(4rem+1px+env(safe-area-inset-bottom))] sm:pb-0`
         : `mx-auto max-w-5xl ${sides}`}>
         {menu.tabs.length > 1 && (
-          <div role="group" aria-label={menu.label} className="flex shrink-0 border-b border-line px-2 sm:px-4">
+          <div role="group" aria-label={menu.label} className="band flex shrink-0 border-b border-line px-2 sm:px-4">
             {menu.tabs.map(tab => (
               <button key={tab.view} type="button" onClick={() => onNavigate(tab.view)} aria-pressed={tab.view === view}
                 className={`-mb-px min-h-12 flex-1 border-b-4 text-sm whitespace-nowrap sm:flex-none sm:px-6 sm:text-base ${
