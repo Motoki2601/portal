@@ -68,7 +68,11 @@ export function createLifeWishWriter(privateKey, source, { run = exec, repositor
     try { ({ items } = parseWishlist(text)); } catch (error) {
       throw reasoned(`life: ${WISHLIST}: ${error instanceof Unusable ? error.message : 'unexpected content'}`, error);
     }
-    const next = applyWish(items, body, now().toISOString());
+    let next;
+    try { next = applyWish(items, body, now().toISOString()); } catch (error) {
+      source.replace(WISHLIST, text); // After a conflict the page asks for the list again and must not get an old one.
+      throw error;
+    }
     if (!next) return text;
     const nextText = `${JSON.stringify(next, null, 2)}\n`;
     try { parseWishlist(nextText); } catch { throw invalid('The item is not in the right format'); }

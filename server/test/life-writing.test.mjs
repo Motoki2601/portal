@@ -88,10 +88,13 @@ test('a change whose answer was lost succeeds when it is sent again', async t =>
 
 test('an item that changed meanwhile is not overwritten, even if updatedAt was left as it was', async t => {
   const repo = await life(t, [wish('a')]);
+  const read = createLifeWishlistReader(repo.source);
+  await read();
   await repo.edit([wish('a', { memo: '会話で直した' })]);
   await assert.rejects(repo.save({ seen: wish('a'), changes: { memo: '画面で直した' } }), fails(409, 'CONFLICT'));
   await assert.rejects(repo.save({ seen: wish('gone'), changes: { memo: 'x' } }), fails(409, 'CONFLICT'));
   assert.equal((await repo.items())[0].memo, '会話で直した');
+  assert.equal((await read()).items[0].memo, '会話で直した'); // The page shows the latest at once.
 });
 
 test('a change to another item during the save is kept', async t => {
