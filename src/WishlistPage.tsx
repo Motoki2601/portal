@@ -93,7 +93,8 @@ export default function WishlistPage({ user }: Props) {
           onShowDoneChange={setShowPurchased}
         />
       }
-      summary={(summary || saving) && <>{summary}{saving && <span role="status" className={summary ? 'ml-4' : ''}>保存中…</span>}</>}
+      progress={saving && '保存中…'}
+      summary={summary}
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => 

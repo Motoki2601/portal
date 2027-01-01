@@ -162,7 +162,7 @@ export default function AlcoholPage({ user }: { user: User | null }) {
 
   return (
     <div className="space-y-4">
-      <PageHeading title="お酒" detail={data && <>{tasted.length}件{previous && !failed && <span role="status" className="ml-4 text-sm">更新中…</span>}</>} />
+      <PageHeading title="お酒" detail={data && <>{tasted.length}件</>} progress={previous && !failed && '更新中…'} />
       {data && failed && <StaleNotice />}
       {!data ? (
         <p role={failed ? 'alert' : 'status'} className="panel px-6 py-8 text-muted">

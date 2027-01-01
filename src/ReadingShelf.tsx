@@ -86,7 +86,8 @@ export default function ReadingShelf({ user }: { user: User | null }) {
     <div className="space-y-4">
       <PageHeading
         title="読書"
-        detail={books && <>{`読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}{previous && <span role="status" className="ml-4 text-sm">更新中…</span>}</>}
+        detail={books && `読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}
+        progress={previous && '更新中…'}
         action={
           <div>
             <input id={fileInput} type="file" accept=".md,.markdown,text/markdown,text/plain" className="peer sr-only" onChange={loadFile} disabled={loading} />
