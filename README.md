@@ -44,6 +44,22 @@ npm install
 npm run dev
 ```
 
+## 画面の確認
+
+```bash
+npx playwright install chromium   # 最初の1回だけ
+npm run screens
+```
+
+架空のデータで全画面をスマホの幅（375と320）で開き、`screens/out/screens.html` に画像をまとめる。ログインとAPIは偽物に差し替えるため、本番のデータには触れない。次のどれかがあると失敗する。
+
+- 横へのはみ出し、画面のエラー
+- 取得に失敗したのに、そう表示しない
+- 更新に失敗したのに、前回の内容だと表示しない
+- 架空のデータ（`screens/data.mjs`）がない通信
+
+PRでは、チェック「screens」の概要にある画像のリンクから見られる（GitHubへのログインが必要。14日で消える）。
+
 ## ビルド
 
 ```bash

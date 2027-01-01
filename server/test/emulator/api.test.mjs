@@ -9,13 +9,13 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { createFirestoreRepository } from '../firestore.mjs';
-import { createApplication } from '../application.mjs';
-import { createApi } from '../http.mjs';
+import { createFirestoreRepository } from '../../firestore.mjs';
+import { createApplication } from '../../application.mjs';
+import { createApi } from '../../http.mjs';
 
 test('Firebase Auth, tenant isolation, rules and transactional state/audit', async t => {
   assert(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
-  const env = await initializeTestEnvironment({ projectId: 'demo-portal', firestore: { rules: await readFile(new URL('../../firestore.rules', import.meta.url), 'utf8') } });
+  const env = await initializeTestEnvironment({ projectId: 'demo-portal', firestore: { rules: await readFile(new URL('../../../firestore.rules', import.meta.url), 'utf8') } });
   const app = initializeApp({ projectId: 'demo-portal' }, 'integration');
   const db = getFirestore(app); const auth = getAuth(app);
   t.after(async () => { await env.cleanup(); await deleteApp(app); });
@@ -61,7 +61,7 @@ test('Firebase Auth, tenant isolation, rules and transactional state/audit', asy
   await assert.rejects(application.recordState('other', body, 'request-e'), e => e.code === 'NOT_FOUND');
   assert.equal((await db.collection('users').doc('other').collection('auditLogs').get()).size, 0);
   await promisify(execFile)(process.execPath, ['seed-emulator.mjs'], { env: { ...process.env, GOOGLE_CLOUD_PROJECT: 'demo-portal' } });
-  const seedToken = await readFile(new URL('../.emulator-id-token', import.meta.url), 'utf8');
+  const seedToken = await readFile(new URL('../../.emulator-id-token', import.meta.url), 'utf8');
   const api = createApi({ application, verifyToken: token => auth.verifyIdToken(token, true), allowedUids: ['fixture-owner'], allowedOrigins: ['http://localhost:5173'] });
   api.listen(0, '127.0.0.1'); await once(api, 'listening');
   t.after(() => new Promise(resolve => { api.close(resolve); api.closeAllConnections(); }));

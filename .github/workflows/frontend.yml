@@ -8,6 +8,7 @@ on:
       - 'src/**'
       - 'test/**'
       - 'public/**'
+      - 'screens/**'
       - 'index.html'
       - 'package.json'
       - 'package-lock.json'
@@ -30,3 +31,28 @@ jobs:
       - run: npm run build
       - run: npx eslint src
       - run: npm test
+
+  # Opens every screen at phone widths with fictional data. See "画面の確認" in README.md.
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run screens
+      - uses: actions/upload-artifact@v7
+        id: pictures
+        if: ${{ !cancelled() && hashFiles('screens/out/screens.html') != '' }}
+        with:
+          path: screens/out/screens.html
+          # A single file without a zip opens in the browser, also on a phone.
+          archive: false
+          overwrite: true
+          retention-days: 14
+      - if: ${{ steps.pictures.outputs.artifact-url }}
+        run: echo "[画面の画像を見る](${{ steps.pictures.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
