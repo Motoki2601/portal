@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { NEWS, newsPath, recentDates } from './news.mjs';
 
 const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
@@ -28,7 +29,7 @@ function explainerPaths(text) {
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
-async function cloneFiles(privateKey, run) {
+async function cloneFiles(privateKey, run, time) {
   const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
   try {
     const key = join(directory, 'key');
@@ -44,10 +45,19 @@ async function cloneFiles(privateKey, run) {
       } catch (error) { return [path, { error }]; }
     };
     const files = new Map(await Promise.all(PATHS.map(show)));
-    const pages = explainerPaths(files.get(EXPLAINERS).text);
-    for (let i = 0; i < pages.length; i += READERS) {
-      for (const [path, file] of await Promise.all(pages.slice(i, i + READERS).map(show))) files.set(path, file);
-    }
+    const showAll = async paths => {
+      for (let i = 0; i < paths.length; i += READERS) {
+        for (const [path, file] of await Promise.all(paths.slice(i, i + READERS).map(show))) files.set(path, file);
+      }
+    };
+    await showAll(explainerPaths(files.get(EXPLAINERS).text));
+    // News has one file per day, so its folder is listed and only the days that can be shown are read.
+    try {
+      const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'ls-tree', '--name-only', 'HEAD', `${NEWS}/`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
+      const paths = recentDates(stdout.split('\n'), time).map(newsPath);
+      await showAll(paths);
+      files.set(NEWS, { text: paths });
+    } catch (error) { files.set(NEWS, { error }); }
     return files;
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -77,7 +87,7 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
     if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
-    pending ??= cloneFiles(privateKey, run)
+    pending ??= cloneFiles(privateKey, run, startedAt)
       .then(files => (saved = { files, startedAt }))
       .finally(() => { pending = null; });
     return pending;
