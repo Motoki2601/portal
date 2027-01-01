@@ -1,4 +1,4 @@
-import test, { after, afterEach } from 'node:test';
+import test, { after, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, deferred, mount, startVite } from './render.mjs';
 
@@ -118,59 +118,56 @@ test('the words under the amounts follow fixed rules', async () => {
   assert.equal(week(0, 1000, {}), 'この週は、支出の記録がありません。');
 });
 
-test('expense page shows every saved month below the weekly trend', async t => {
+test('expense page shows last month and this month below the weekly trend', async t => {
+  t.after(() => mock.timers.reset());
   const { default: Expenses } = await vite.load('/src/Expenses.tsx');
   const week = { start: '2026-01-18', end: '2026-01-24', total: 1500, previous: 500, categories: { A: 900, B: 600 }, insights: ['a', 'b', 'c'], action: 'try' };
-  const months = [['2026-02', '2026-02-10', 1000], ['2026-01', '2026-01-31', 4000], ['2025-12', '2025-12-31', 4500], ['2025-10', '2025-10-31', 2000]]
+  const months = [['2026-02', '2026-02-10', 1000], ['2026-01', '2026-01-31', 4000], ['2025-12', '2025-12-31', 4500]]
     .map(([month, through, expense]) => ({ month, through, income: 5000, expense }));
   months[0].categories = { 食費: 300, '衣服・美容': 700 };
-  globalThis.fetch = async () => Response.json({ weeks: [week], months });
-  const view = mount(Expenses);
-  t.after(view.unmount);
-  await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
-  await act(async () => {});
-  const folds = () => [...view.container.querySelectorAll('details')].map(d => d.querySelector('h2').textContent);
-  assert.deepEqual(folds(), ['費目別の支出', '週別の支出推移', '月別の支出推移', '気づきと今週試すこと']);
-  const fold = view.container.querySelectorAll('details')[2];
+  async function open(now, data) {
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['Date'], now: Date.parse(`${now}T12:00:00+09:00`) });
+    globalThis.fetch = async () => Response.json(data);
+    const view = mount(Expenses);
+    t.after(view.unmount);
+    await view.render({ user: { uid: 'A', getIdToken: async () => 'A' } });
+    await act(async () => {});
+    const fold = [...view.container.querySelectorAll('details')].find(d => d.querySelector('h2').textContent === '月別の支出推移');
+    return { view, fold, folds: [...view.container.querySelectorAll('details')].map(d => d.querySelector('h2').textContent),
+      bars: fold ? [...fold.querySelectorAll('[aria-label="月別の支出"] button')] : [], picked: () => fold.querySelector('[aria-live]').textContent };
+  }
+
+  const { view, fold, folds, bars, picked } = await open('2026-02-10', { weeks: [week], months });
+  assert.deepEqual(folds, ['費目別の支出', '週別の支出推移', '月別の支出推移', '気づきと今週試すこと']);
   assert.equal(fold.open, false);
   assert.match(fold.querySelector('summary').textContent, /1月は前の月より500円少ない/);
-  const bars = [...fold.querySelectorAll('[aria-label="月別の支出"] button')];
-  assert.deepEqual(bars.map(b => b.getAttribute('aria-label')),
-    ['2025-10　2,000円', '2025-11　記録なし', '2025-12　4,500円', '2026-01　4,000円', '2026-02　1,000円（10日まで）']);
-  assert.deepEqual(bars.map(b => b.disabled), [false, true, false, false, false]);
+  assert.deepEqual(bars.map(b => b.getAttribute('aria-label')), ['2026-01　4,000円', '2026-02　1,000円（10日まで）']);
   const balance = view.container.querySelector('section').textContent;
-  const picked = () => fold.querySelector('[aria-live]').textContent;
   assert.equal(picked(), '2026年2月（10日まで）1,000円まだ途中なので、前の月とは比べていません。');
   assert.match(fold.textContent, /2月の費目別の支出費目金額割合衣服・美容700円70.0%食費300円30.0%$/);
-  await act(async () => bars[3].click());
+  await act(async () => bars[0].click());
+  assert.equal(bars[0].getAttribute('aria-pressed'), 'true');
+  assert.equal(picked(), '2026年1月4,000円前の月より500円少ない'); // December is not drawn but still compared with.
   assert.match(fold.textContent, /1月の費目別の支出この月の費目別の金額は、まだ保存されていません。$/);
-  assert.equal(bars[3].getAttribute('aria-pressed'), 'true');
-  assert.equal(picked(), '2026年1月4,000円前の月より500円少ない');
-  await act(async () => bars[2].click());
-  assert.equal(picked(), '2025年12月4,500円前の月の記録がありません。');
   assert.equal(view.container.querySelector('section').textContent, balance);
 
-  // Months are still shown when no week is saved, and a single month has no trend.
-  globalThis.fetch = async () => Response.json({ weeks: [], months });
-  await view.render({ user: { uid: 'B', getIdToken: async () => 'B' } });
-  await act(async () => {});
-  assert.deepEqual(folds(), ['月別の支出推移']);
-  globalThis.fetch = async () => Response.json({ weeks: [week], months: months.slice(1, 2) });
-  await view.render({ user: { uid: 'C', getIdToken: async () => 'C' } });
-  await act(async () => {});
-  assert.deepEqual(folds(), ['費目別の支出', '週別の支出推移', '気づきと今週試すこと']);
-  globalThis.fetch = async () => Response.json({ weeks: [week], months: months.slice(0, 1) });
-  await view.render({ user: { uid: 'D', getIdToken: async () => 'D' } });
-  await act(async () => {});
-  assert.deepEqual(folds(), ['費目別の支出', '週別の支出推移', '月別の支出推移', '気づきと今週試すこと']);
+  // A new month has its place before its first record, across the year too.
+  const newYear = await open('2026-01-01', { weeks: [], months: months.slice(2) });
+  assert.deepEqual(newYear.folds, ['月別の支出推移']);
+  assert.deepEqual(newYear.bars.map(b => [b.getAttribute('aria-label'), b.disabled]), [['2025-12　4,500円', false], ['2026-01　記録なし', true]]);
+  assert.equal(newYear.picked(), '2025年12月4,500円前の月の記録がありません。');
+  assert.deepEqual((await open('2026-04-01', { weeks: [week], months })).folds, ['費目別の支出', '週別の支出推移', '気づきと今週試すこと']);
 });
 
 test('the line for the monthly trend compares only months that have ended', async () => {
   const { monthHint } = await vite.load('/src/expenseWords.ts');
   const month = (name, through, expense) => ({ month: name, through: `${name}-${through}`, income: 0, expense });
-  const hint = (now, before) => monthHint([month('2026-03', '05', 1), month('2026-02', '28', now), month('2026-01', '31', before)]);
+  const hint = (now, before) => monthHint([month('2026-03', '05', 1), month('2026-02', '28', now), month('2026-01', '31', before)], ['2026-02', '2026-03']);
   assert.equal(hint(1500, 1000), '2月は前の月より500円多い');
   assert.equal(hint(1000, 1500), '2月は前の月より500円少ない');
   assert.equal(hint(1000, 1000), '2月は前の月と同じ金額');
-  assert.equal(monthHint([month('2026-03', '05', 1), month('2026-02', '28', 1000)]), '2月は1,000円');
+  assert.equal(monthHint([month('2026-03', '05', 1), month('2026-02', '28', 1000)], ['2026-02', '2026-03']), '2月は1,000円');
+  // Just after the month turned, last month may not be complete yet.
+  assert.equal(monthHint([month('2026-02', '27', 900), month('2026-01', '31', 1000)], ['2026-02', '2026-03']), '2月は900円（27日まで）');
 });
