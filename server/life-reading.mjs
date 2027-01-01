@@ -15,7 +15,17 @@ const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
 const INSIGHTS = 'docs/insights.html';
 const EXPENSES = 'finance/weekly.json';
-const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPENSES];
+const EXPLAINERS = 'explainers/index.json';
+const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPENSES, EXPLAINERS];
+const READERS = 8;
+
+const isExplainerId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(value);
+const explainerPath = id => `explainers/${id}.html`;
+
+// The pages that the index names. An unusable index names none here and fails when it is read.
+function explainerPaths(text) {
+  try { return [...new Set(JSON.parse(text).map(entry => entry?.id).filter(isExplainerId))].map(explainerPath); } catch { return []; }
+}
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
@@ -35,11 +45,17 @@ async function cloneFiles(privateKey, run, time) {
       } catch (error) { return [path, { error }]; }
     };
     const files = new Map(await Promise.all(PATHS.map(show)));
+    const showAll = async paths => {
+      for (let i = 0; i < paths.length; i += READERS) {
+        for (const [path, file] of await Promise.all(paths.slice(i, i + READERS).map(show))) files.set(path, file);
+      }
+    };
+    await showAll(explainerPaths(files.get(EXPLAINERS).text));
     // News has one file per day, so its folder is listed and only the days that can be shown are read.
     try {
       const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'ls-tree', '--name-only', 'HEAD', `${NEWS}/`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
       const paths = recentDates(stdout.split('\n'), time).map(newsPath);
-      for (const [path, file] of await Promise.all(paths.map(show))) files.set(path, file);
+      await showAll(paths);
       files.set(NEWS, { text: paths });
     } catch (error) { files.set(NEWS, { error }); }
     return files;
@@ -218,6 +234,37 @@ export function parseInsights(text) {
 
 export function createLifeInsightsReader(source) {
   return source && (() => source.read([INSIGHTS], parseInsights));
+}
+
+const EXPLAINER_FIELDS = { id: isExplainerId, title: isName, date: isDate };
+
+// One unusable entry fails the whole list, so a mistake in life is noticed instead of hiding a page.
+export function parseExplainers(text) {
+  const entries = parseJson(text);
+  if (!Array.isArray(entries)) throw new Unusable('must be an array');
+  const names = Object.keys(EXPLAINER_FIELDS);
+  entries.forEach((entry, index) => {
+    const wrong = names.find(name => !EXPLAINER_FIELDS[name](entry?.[name]));
+    if (wrong) throw new Unusable(`entry ${index + 1}: ${wrong}`);
+    if (Object.keys(entry).length !== names.length) throw new Unusable(`entry ${index + 1}: a field that is not known`);
+  });
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Unusable('the same id is used twice');
+  return { items: entries.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
+}
+
+export function createLifeExplainersReader(source) {
+  return source && {
+    list: () => source.read([EXPLAINERS], parseExplainers),
+    // null when the index does not name the page, so request input only selects a listed file.
+    async page(id) {
+      const { items } = await source.read([EXPLAINERS], parseExplainers);
+      if (!items.some(item => item.id === id)) return null;
+      return source.read([explainerPath(id)], text => {
+        if (!/^<!doctype html>/i.test(text)) throw new Unusable('not an HTML page');
+        return { html: text };
+      });
+    },
+  };
 }
 
 const yen = n => Number.isSafeInteger(n) && n >= 0;
