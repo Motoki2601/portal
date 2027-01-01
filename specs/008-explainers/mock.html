@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ポータル「解説」の見本</title>
+<meta name="claude:search" content="ポータルに「解説」の画面を足したときの、押して移動できる見本。今日、レポート、解説の一覧、解説の中身を行き来できる。白地に青のスマホ向け画面で、内容は架空。モックアップ、画面遷移、プロトタイプ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--a:#0069d1;--ink:#1a1a1a;--m:#595959;--l:#ccc;--s:#f2f2f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.7 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;letter-spacing:.02em}
+button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:focus-visible{outline:4px solid #000;outline-offset:-4px;box-shadow:inset 0 0 0 6px #ffd43d}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.note{background:var(--ink);color:#fff;font-size:13px;text-align:center;padding:4px 16px}
+header{border-bottom:1px solid var(--l);height:56px;flex:none;display:flex;align-items:center;padding:0 16px;font-weight:700}
+#tabs{display:flex;flex:none;border-bottom:1px solid var(--l);padding:0 8px;width:100%;max-width:1024px;margin:auto}
+#tabs[hidden]{display:none}
+#tabs button{flex:auto;min-height:48px;border-bottom:4px solid transparent;text-align:center;font-size:14px;white-space:nowrap;color:var(--m)}
+#tabs [aria-pressed=true]{border-color:var(--a);color:var(--a);font-weight:700}
+main{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:1024px;margin:auto}
+main.fill{display:flex;flex-direction:column;overflow:hidden}
+.in{padding:16px 16px 32px}
+h1{font-size:28px;line-height:1.5;padding-top:16px}.d{color:var(--m);margin:4px 0 16px}
+.panel{border:1px solid var(--l);border-radius:12px;padding:20px;margin-bottom:16px}.panel h2{font-size:16px}
+.rows li+li{border-top:1px solid var(--l)}
+.rows button,.ev{display:flex;align-items:center;gap:12px;width:100%;min-height:48px}
+.rows b,.rows i+span,.ev span{flex:1}.rows time,.ev time{color:var(--m);font-size:14px;flex:none}
+i{width:10px;height:10px;border-radius:50%;background:var(--a);flex:none}
+.list{border:1px solid var(--l);border-radius:12px;padding:0 16px}
+.list button{padding:14px 0}.list b{display:block;font-size:18px;line-height:1.5}.list button>span{flex:1}
+.list time{display:block}
+.go::after{content:"";width:8px;height:8px;border:solid var(--m);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 4px;flex:none}
+.bar{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--l);padding:0 16px;flex:none;min-height:48px}
+.bar button{color:var(--a);font-weight:700;min-height:48px;white-space:nowrap}
+.bar button::before{content:"";display:inline-block;width:8px;height:8px;border:solid;border-width:0 0 2px 2px;transform:rotate(45deg);margin:0 8px 1px 2px}
+.bar p{flex:1;font-size:14px;color:var(--m);text-align:right}
+iframe{flex:1;width:100%;border:0;display:block;min-height:0}
+nav{flex:none;border-top:1px solid var(--l);display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{position:relative;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:1;color:var(--m)}
+nav [aria-current]{color:var(--a);font-weight:700}nav [aria-current]::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--a)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+</style></head><body><div id="app">
+<p class="note">見本です。内容は架空で、押すと移動できます</p>
+<header>PORTAL</header><div id="tabs" role="group" aria-label="レポート"></div><main id="main"></main><nav id="nav" aria-label="メニュー"></nav></div>
+<template id="page">
+<meta name="viewport" content="width=device-width"><style>
+:root{color-scheme:light dark;--bg:light-dark(#f8cdc8,#2b1820);--ink:light-dark(#25202c,#fbeae7);--card:light-dark(#fff,#3c2530);--red:light-dark(#c41f3a,#ff7d8c);--on:light-dark(#fff,#2b1820);--body:light-dark(#77839c,#8c98b3);--line:light-dark(#b98a8a,#80606b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(28px,5vw,60px) max(5vw,16px)}
+section>*,header>*,footer>*{max-width:1080px;margin-inline:auto}
+h1{word-break:keep-all!important}h1,h2{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:900;line-height:1.3;margin-top:0;word-break:auto-phrase}
+h1{font-size:clamp(32px,6vw,52px);margin-bottom:10px}h2{font-size:clamp(25px,4vw,36px);margin-bottom:12px}
+h3{font-size:18px;margin:0}p{margin-block:0 14px}p,li{word-break:auto-phrase}
+header{padding-bottom:0}.white{background:var(--card)}
+.play{display:grid;gap:18px;align-items:center;margin-top:10px}
+svg{display:block;width:100%;max-width:560px;margin:auto}
+svg text{font-size:15px;font-weight:700;fill:var(--ink);text-anchor:middle}
+.w{stroke:var(--line);stroke-width:3;stroke-dasharray:2 8;stroke-linecap:round;fill:none}
+.w.go{stroke:var(--red);stroke-width:5;stroke-dasharray:none}
+.n{transition:opacity .2s}.n.dim{opacity:.4}
+.say{background:var(--card);border-radius:20px;padding:20px}
+.say h3{font-size:21px}.say #t{min-height:5.3em;margin:6px 0 12px}
+.pack{display:flex;flex-wrap:wrap;gap:6px;min-height:84px;align-content:start;margin-bottom:12px}
+.pack span{background:var(--bg);border-radius:8px;padding:3px 10px;font-size:14px;height:max-content}
+.nav{display:flex;gap:10px;align-items:center}.nav b{flex:1;text-align:center}
+button{font:700 16px/1 inherit;font-family:inherit;min-height:46px;padding:0 20px;border-radius:23px;border:2px solid var(--red);background:transparent;color:var(--red);cursor:pointer}
+button.main{background:var(--red);color:var(--on)}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.rows{list-style:none;padding:0;margin-block:20px 0}
+.rows li{display:grid;gap:4px 28px;padding:16px 0;border-top:2px solid var(--bg)}
+.rows p{margin:0}.no{opacity:.8}
+.yes{font-weight:700}
+ol{list-style:none;padding:0;display:grid;gap:12px;margin-block:20px 0}
+ol li{background:var(--card);border-radius:18px;padding:18px}ol p{margin:6px 0 0}
+.red{background:var(--red);color:var(--on)}.red p{font-size:18px;margin-bottom:0}
+footer{font-size:14px}a{color:inherit}small{font-size:13px;opacity:.85}
+@media(min-width:700px){.play{grid-template-columns:1.15fr 1fr}.rows li{grid-template-columns:8em 1fr 1.3fr}ol{grid-template-columns:1fr 1fr}.red>*{max-width:1080px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header>
+<h1>AIエージェントは、<wbr>こう動いている</h1>
+<p>「明日の天気を調べて」と頼んだときの動きを、1手ずつ見てみましょう。</p>
+<div class="play">
+<svg viewBox="0 0 380 330" role="img" aria-label="中央のプログラムが、あなた、AI、道具、記憶の間をつなぐ図">
+<path class="w" id="w-you" d="M92 82L142 128"/><path class="w" id="w-ai" d="M288 82L238 128"/>
+<path class="w" id="w-mem" d="M92 250L142 208"/><path class="w" id="w-tool" d="M288 250L238 208"/>
+<g class="n" id="you"><rect x="40" y="14" width="44" height="74" rx="8" fill="var(--ink)"/><rect x="45" y="22" width="34" height="56" rx="3" fill="var(--card)"/><rect x="50" y="30" width="22" height="9" rx="4" fill="var(--body)"/><rect x="55" y="45" width="20" height="9" rx="4" fill="var(--red)"/><text x="62" y="110">あなた</text></g>
+<g class="n" id="ai"><path d="M290 82a20 20 0 0 1-2-40a28 28 0 0 1 52-8a24 24 0 0 1 6 48z" fill="var(--card)"/><circle cx="308" cy="58" r="4" fill="var(--ink)"/><circle cx="330" cy="58" r="4" fill="var(--ink)"/><text x="318" y="110">AIモデル</text></g>
+<g class="n" id="mem"><rect x="36" y="232" width="54" height="64" rx="5" fill="var(--red)"/><rect x="45" y="232" width="45" height="64" rx="3" fill="var(--card)"/><path d="M53 248h28M53 260h28M53 272h18" stroke="var(--body)" stroke-width="4" stroke-linecap="round"/><text x="62" y="320">記憶</text></g>
+<g class="n" id="tool"><path d="M330 272l20 22" stroke="var(--ink)" stroke-width="11" stroke-linecap="round"/><circle cx="314" cy="254" r="24" fill="var(--card)" stroke="var(--body)" stroke-width="8"/><text x="318" y="320">道具（検索）</text></g>
+<g id="bird"><path d="M218 196l34 30l-40-8z" fill="#25202c"/><ellipse cx="190" cy="172" rx="45" ry="48" fill="var(--body)"/><path d="M152 190a45 42 0 0 0 76 0q-38-20-76 0z" fill="#f3c9c3"/><path d="M149 150a41 41 0 0 1 82 0q-41 14-82 0z" fill="#25202c"/><ellipse cx="164" cy="154" rx="14" ry="12" fill="#fff"/><ellipse cx="216" cy="154" rx="14" ry="12" fill="#fff"/><circle cx="174" cy="138" r="5" fill="#fff" stroke="#e0384f" stroke-width="2.5"/><circle cx="206" cy="138" r="5" fill="#fff" stroke="#e0384f" stroke-width="2.5"/><circle cx="174" cy="138" r="2" fill="#25202c"/><circle cx="206" cy="138" r="2" fill="#25202c"/><path d="M177 146q13-9 26 0l-13 20z" fill="#e0384f"/><path d="M178 219v11M202 219v11" stroke="#e0384f" stroke-width="5" stroke-linecap="round"/><text x="190" y="252">プログラム</text></g>
+<circle id="dot" r="9" fill="var(--red)" stroke="var(--card)" stroke-width="3" cx="92" cy="82"/>
+</svg>
+<div class="say"><div aria-live="polite"><h3 id="h">あなたが話しかける</h3><p id="t">「明日の天気を調べて」と送ります。受け取るのはAIではなく、間に立つプログラムです。</p></div>
+<small>このとき運んでいるもの</small><div class="pack" id="p"><span>あなたの言葉</span></div>
+<div class="nav"><button id="prev">戻る</button><b id="c">1 / 7</b><button id="next" class="main">次へ</button></div></div>
+</div></header>
+<section><h2>正体は「AIに聞く、代わりに動く」の繰り返し</h2>
+<p>道具を使って結果を渡すところは、答えが出るまで何度でも繰り返します。AIは考えて文章を返すだけで、実際に手を動かすのはいつもプログラムです。</p></section>
+<section class="white"><h2>AIだけでは、できないことがある</h2>
+<p>AIモデルは、文章を渡すと文章を返すだけのものです。足りないところを、プログラムが補います。</p>
+<ul class="rows" id="r"></ul></section>
+<section><h2>kodamaでは、どこに何があるか</h2>
+<p>kodamaは、こうした小鳥を何羽も飼えるアプリです。1羽ごとに役割と記憶があります。全部がCloudflareというクラウドの上にあり、パソコンを閉じても動き続けます。</p>
+<ol id="k"></ol></section>
+<section class="white"><h2>自分で作るなら、1羽から</h2>
+<p>kodamaをそのまま動かすより、小さく作って1つずつ足すほうが、仕組みをつかみやすくなります。</p>
+<ul class="rows" id="s"></ul></section>
+<section class="red"><h2>最初に決めるのは、任せる仕事を1つ</h2><p>仕事が決まると、どの部品が要るかも決まります。記憶も道具も要らない仕事なら、説明文だけで始められます。</p></section>
+<footer>参考：<a href="https://github.com/hayatosc/kodama" target="_blank" rel="noreferrer">hayatosc/kodama</a>。2027年1月1日時点のコードを読んでまとめたもので、実際に動かして確かめたものではありません。天気の例は説明用です。</footer>
+<script>{
+const $=i=>document.getElementById(i),A={you:[92,82],ai:[288,82],mem:[92,250],tool:[288,250]},B={you:[142,128],ai:[238,128],mem:[142,208],tool:[238,208]};
+const S=[
+['you',0,'あなたが話しかける','「明日の天気を調べて」と送ります。受け取るのはAIではなく、間に立つプログラムです。',['あなたの言葉']],
+['mem',0,'プログラムが記憶を取り出す','AIは前の会話を覚えていません。そこで、保存しておいた会話や覚え書きを、毎回取り出します。',['これまでの会話','覚えたこと']],
+['ai',1,'まとめてAIに渡す','必要なものを全部ひとまとめにして、AIに渡します。',['役割の説明文','これまでの会話','覚えたこと','使える道具の一覧','あなたの言葉']],
+['ai',0,'AIが「検索したい」と返す','AIは自分では検索できません。「この言葉で検索したい」という希望を、文章で返します。',['検索したい：明日の天気']],
+['tool',0,'プログラムが代わりに検索する','希望どおりに道具を動かし、結果を受け取ります。危ない操作なら、ここで止まって人に確認します。',['検索の結果']],
+['ai',1,'結果を足して、もう一度AIに渡す','さっきの内容に検索結果を加えて渡します。まだ足りなければ、AIはまた道具を頼みます。',['さっき渡した全部','検索の結果']],
+['you',1,'答えを届けて、保存する','AIが書いた答えを画面に出します。会話も保存するので、次に話すときに使えます。',['答え','会話の記録']]];
+let i=0,raf=0;const still=matchMedia('(prefers-reduced-motion:reduce)');
+const show=()=>{const[n,out,h,t,p]=S[i];$('h').textContent=h;$('t').textContent=t;$('c').textContent=`${i+1} / ${S.length}`;
+$('p').innerHTML=p.map(x=>`<span>${x}</span>`).join('');$('prev').disabled=!i;$('next').textContent=i==S.length-1?'最初から':'次へ';
+const on=i==6?['you','mem']:[n];for(const k in A){$('w-'+k).classList.toggle('go',on.includes(k));$(k).classList.toggle('dim',!on.includes(k))}
+const a=out?B[n]:A[n],b=out?A[n]:B[n],s=performance.now();cancelAnimationFrame(raf);
+const f=m=>{const q=still.matches?1:Math.min(1,Math.max(0,(m-s)/900));$('dot').setAttribute('cx',a[0]+(b[0]-a[0])*q);$('dot').setAttribute('cy',a[1]+(b[1]-a[1])*q);if(q<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+$('next').onclick=()=>{i=(i+1)%S.length;show()};$('prev').onclick=()=>{i=Math.max(0,i-1);show()};
+const rows=a=>a.map(([h,n,y])=>`<li><h3>${h}</h3><p class="no">${n}</p><p class="yes">${y}</p></li>`).join('');
+$('r').innerHTML=rows([
+['役割','自分が何の係か知らない','「あなたは〇〇係です」という説明文を毎回渡す'],
+['記憶','前の会話を覚えていない','保存しておき、必要な分を毎回一緒に渡す'],
+['手足','検索もファイル作成もできない','AIが道具を頼んだら、プログラムが実行する'],
+['自分から動く','話しかけられるまで何もしない','決めた時刻に、プログラムがAIを呼び出す'],
+['安全','頼んだ操作が危ないこともある','削除などの前で止まり、人に確認する']]);
+$('k').innerHTML=[['画面','チャットや設定をする場所。エージェント本体とは別のプログラムです。','Workers'],['小鳥の本体と会話','1羽ずつ専用の部屋があり、会話の途中の状態もそこに残ります。','Durable Objects'],['設定と長期記憶','役割の説明文や、会話から取り出した事実と手順を、表の形で保存します。','D1'],['全部の履歴','長い会話の記録やファイルをしまう倉庫です。','R2']].map(([h,t,s])=>`<li><h3>${h}</h3><p>${t}</p><small>Cloudflareでの名前：${s}</small></li>`).join('');
+$('s').innerHTML=rows([
+['まず会話','役割の説明文と会話だけ','話しかけると、係として答える'],
+['次に記憶','会話と覚え書きの保存','昨日の続きから話せる'],
+['次に道具','検索などを1つだけ','調べてから答える'],
+['最後に時計','決めた時刻の呼び出し','頼まなくても動く']]);
+show()}</script></template>
+<script>{
+const $=i=>document.getElementById(i);
+const L=[['AIエージェントの仕組み','1月1日(金)'],['ログインで本人を確かめる流れ','12月30日(水)'],['画面とサーバーの役割のちがい','12月27日(日)'],['アプリが公開されるまで','12月20日(日)'],['データベースって何をするもの？','11月8日(日)']];
+const T=['ニュース','アップデート','家計','振り返り','解説'];
+const N=[['今日','M4 6h16v15H4zM4 10h16M8 3v4M16 3v4'],['レポート','M4 4v16h16M9 16v-4M13 16V8M17 16v-6'],['リスト','M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11']];
+let menu='今日',tab='ニュース',doc=-1;
+const go=(m,t,d=-1)=>{menu=m;if(t)tab=t;doc=d;draw()};
+const draw=()=>{const M=$('main'),rep=menu=='レポート';
+$('nav').innerHTML=N.map(([n,p])=>`<button data-m="${n}"${n==menu?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>${n}</button>`).join('');
+$('tabs').hidden=!rep;$('tabs').innerHTML=T.map(t=>`<button data-t="${t}" aria-pressed="${t==tab}">${t}</button>`).join('');
+M.className=rep&&tab=='解説'&&doc>=0?'fill':'';M.scrollTop=0;
+if(menu=='今日')M.innerHTML=`<div class="in"><section class="panel"><h2>今週の予定</h2><ul class="rows"><li class="ev"><time>1/2(土)</time><span>架空の予定A</span></li><li class="ev"><time>1/3(日)</time><span>架空の予定B</span></li></ul></section><section class="panel"><h2>新着</h2><ul class="rows"><li><button class="go" data-t="ニュース"><i></i><span>ニュース</span><time>1/1(金)</time></button></li><li><button class="go" data-t="解説"><i></i><span>解説</span><time>1/1(金)</time></button></li></ul></section></div>`;
+else if(rep&&tab=='解説'&&doc<0)M.innerHTML=`<div class="in"><h1>解説</h1><p class="d">図で読む、しくみの説明</p><ul class="rows list">${L.map(([t,d],i)=>`<li><button class="go" data-d="${i}"><span><b>${t}</b><time>${d}</time></span></button></li>`).join('')}</ul></div>`;
+else if(rep&&tab=='解説'){M.innerHTML=`<div class="bar"><button data-t="解説">一覧</button><p>${L[doc][1]}</p></div>`;
+const f=document.createElement('iframe');f.title=L[doc][0];f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
+f.srcdoc=doc?`<!DOCTYPE html><html lang="ja"><body style="font:16px/1.7 sans-serif;padding:16px"><h1 style="font-size:28px;line-height:1.4">${L[doc][0]}</h1><p>見本では、中身を省いています。動く図は「AIエージェントの仕組み」で試せます。</p>`:'<!DOCTYPE html><html lang="ja" data-theme="light">'+$('page').innerHTML;M.append(f)}
+else M.innerHTML=`<div class="in"><h1>${rep?tab:menu}</h1><p class="d">今ある画面のままなので、見本では省いています。</p></div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const{m,t,d}=b.dataset;if(d)go('レポート','解説',+d);else if(t)go('レポート',t);else if(m)go(m,m=='レポート'&&menu!=m?'ニュース':0)});
+draw()}</script></body></html>
