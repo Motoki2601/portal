@@ -20,7 +20,7 @@ const shortType = (type: string) => type.split('（')[0];
 
 function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details open={open} className="border-b border-line">
+    <details open={open} className="border-b border-line last:border-b-0">
       <summary className="min-h-12 cursor-pointer py-3 font-bold">{title}</summary>
       <div className="pb-4">{children}</div>
     </details>
@@ -30,27 +30,29 @@ function Section({ title, open, children }: { title: string; open?: boolean; chi
 // Each table counts from 1. Only drinks already tasted have a rating.
 function DrinkTable({ items, rated, onOpen }: { items: Drink[]; rated?: boolean; onOpen: (id: string) => void }) {
   return (
-    <table className="w-full text-left">
-      <thead>
-        <tr className="border-b border-line text-sm">
-          <th scope="col" className="py-2 pr-3">#</th>
-          <th scope="col" className="py-2 pr-2">名前</th>
-          {rated && <th scope="col" className="py-2 whitespace-nowrap">評価</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((item, index) => (
-          <tr key={item.id} className="border-b border-line align-top">
-            <td className="py-3 pr-3 tabular-nums">{index + 1}</td>
-            <td className="py-1 pr-2">
-              <button type="button" onClick={() => onOpen(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3 wrap-anywhere">{item.name}</button>
-              <p className="pb-2 text-sm text-muted wrap-anywhere">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
-            </td>
-            {rated && <td className="py-3">{item.again || '－'}</td>}
+    <div className="panel px-4">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-line text-sm">
+            <th scope="col" className="w-9 py-2 pr-3">#</th>
+            <th scope="col" className="py-2 pr-2">名前</th>
+            {rated && <th scope="col" className="py-2 whitespace-nowrap">評価</th>}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {items.map((item, index) => (
+            <tr key={item.id} className="border-b border-line align-top last:border-b-0">
+              <td className="py-3 pr-3 tabular-nums">{index + 1}</td>
+              <td className="py-1 pr-2">
+                <button type="button" onClick={() => onOpen(item.id)} className="min-h-10 text-left text-accent underline underline-offset-3 wrap-anywhere">{item.name}</button>
+                <p className="pb-2 text-sm text-muted wrap-anywhere">{[shortType(item.type), item.summary].filter(Boolean).join('｜')}</p>
+              </td>
+              {rated && <td className="py-3">{item.again || '－'}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -117,13 +119,13 @@ export default function AlcoholPage({ user }: { user: User }) {
         <PageHeading title={drink.name} detail={drink.again && <>また飲みたい {drink.again}</>} />
         {drink.summary && <p className="panel px-4 py-3 text-lg wrap-anywhere">{drink.summary}</p>}
         {(drink.impression || drink.taste) && (
-          <section>
+          <section className="panel px-4 py-3">
             <h2 className="font-bold">自分の感想</h2>
             {drink.impression && <p className="wrap-anywhere">{drink.impression}</p>}
             {drink.taste && <p className="wrap-anywhere">{drink.taste}</p>}
           </section>
         )}
-        <div>
+        <div className="panel px-4 empty:hidden">
           {words.length > 0 && (
             <Section title="言葉の意味">
               <ul className="space-y-1">{words.map(({ term, meaning }) => <li key={term} className="wrap-anywhere"><b>{term}</b>：{meaning}</li>)}</ul>
@@ -172,7 +174,7 @@ export default function AlcoholPage({ user }: { user: User }) {
           {tasted.length > 0 && <DrinkTable items={tasted} rated onOpen={open} />}
           {wanted.length > 0 && (
             <section>
-              <h2 className="pt-2 font-bold">飲みたい</h2>
+              <h2 className="pt-2 pb-2 font-bold">飲みたい</h2>
               <DrinkTable items={wanted} onOpen={open} />
             </section>
           )}

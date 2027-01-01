@@ -93,6 +93,8 @@ async function check(page, width, name) {
     return '文字以外';
   });
   if (wide !== null) problems.add(`${width}px「${name}」：横にはみ出している（「${wide}」のあたり）`);
+  const bare = await page.locator('main :is(table, details, dl)').evaluateAll(all => all.find(one => !one.closest('.panel'))?.textContent.trim().slice(0, 40));
+  if (bare !== undefined) problems.add(`${width}px「${name}」：白いカードに入っていない（「${bare}」のあたり）`);
   await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
   // As tall as its content, or the menu at the bottom would cover the middle of the picture.
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
