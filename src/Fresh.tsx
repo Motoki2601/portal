@@ -20,7 +20,7 @@ export default function Fresh({ user, onOpen }: { user: User | null; onOpen: (vi
     { kind: 'news', name: 'ニュース', result: news, latest: latestNews(news.data) },
     { kind: 'updates', name: 'アップデート', result: updates, latest: latestUpdates(updates.data) },
     { kind: 'expenses', name: '家計', result: expenses, latest: latestExpenses(expenses.data) },
-    { kind: 'insights', name: '振り返り', result: insights, latest: latestInsights(insights.data) },
+    { kind: 'insights', name: '使い方', result: insights, latest: latestInsights(insights.data) },
   ] as const;
   const fresh = sources.flatMap(({ kind, name, latest }) => latest && latest.version !== seen[kind] ? [{ kind, name, date: latest.date }] : []);
   const failed = sources.some(({ result }) => result.failed);

@@ -11,7 +11,7 @@ button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:
 :focus-visible{outline:4px solid #000;outline-offset:-4px;box-shadow:inset 0 0 0 6px #ffd43d}
 h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
-.note{background:var(--ink);color:#fff;font-size:13px;display:flex;align-items:center;gap:8px;padding:0 16px;flex:none}.note span{flex:1}.note button{min-height:44px;padding:0 14px}.note [aria-pressed=true]{background:#fff;color:#1a1a1a;font-weight:700}
+.note{background:var(--ink);color:#fff;font-size:13px;display:flex;align-items:center;gap:8px;padding:4px 16px;flex:none}.note span{flex:1}.note button{min-height:44px;padding:0 14px}.note [aria-pressed=true]{background:#fff;color:#1a1a1a;font-weight:700}
 header{border-bottom:1px solid var(--l);height:56px;flex:none;display:flex;align-items:center;padding:0 16px;font-weight:700}
 #tabs{display:flex;flex:none;border-bottom:1px solid var(--l);padding:0 8px;width:100%;max-width:1024px;margin:auto}
 #tabs[hidden]{display:none}
@@ -40,7 +40,7 @@ nav button{position:relative;height:64px;display:flex;flex-direction:column;alig
 nav [aria-current]{color:var(--a);font-weight:700}nav [aria-current]::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--a)}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 </style></head><body><div id="app">
-<div class="note"><span>見本（内容は架空）</span><button data-p="A">案A</button><button data-p="B">案B</button></div>
+<div class="note"><span>見本（内容は架空）</span></div>
 <header>PORTAL</header><div id="tabs" role="group" aria-label="レポート"></div><main id="main"></main><nav id="nav" aria-label="メニュー"></nav></div>
 <template id="page">
 <meta name="viewport" content="width=device-width"><style>
@@ -146,8 +146,7 @@ const $=i=>document.getElementById(i);
 const L=[['AIエージェントの仕組み','1月1日(金)'],['ログインで本人を確かめる流れ','12月30日(水)'],['画面とサーバーの役割のちがい','12月27日(日)'],['アプリが公開されるまで','12月20日(日)'],['データベースって何をするもの？','11月8日(日)']];
 const I={cal:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',bar:'M4 4v16h16M9 16v-4M13 16V8M17 16v-6',list:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',book:'M12 6v14M12 6C10 4 6 4 3 5v13c3-1 7-1 9 2 2-3 6-3 9-2V5c-3-1-7-1-9 1'};
 const list=['リスト',I.list,['欲しいもの','食事','お酒','読書']],today=['今日',I.cal,['今日']];
-const P={A:[today,['レポート',I.bar,['ニュース','アップデート','家計','振り返り']],list,['解説',I.book,['解説']]],
-B:[today,['読む',I.book,['ニュース','解説','アップデート']],['振り返り',I.bar,['家計','使い方']],list]};
+const P={B:[today,['読む',I.book,['ニュース','解説','アップデート']],['振り返り',I.bar,['家計','使い方']],list]};
 let plan='B',tab='今日',doc=-1;
 const go=(t,d=-1)=>{tab=t;doc=d;draw()};
 const draw=()=>{const M=$('main'),cur=P[plan].find(m=>m[2].includes(tab));
@@ -155,7 +154,7 @@ document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b
 $('nav').innerHTML=P[plan].map(m=>`<button data-t="${m[2][0]}"${m==cur?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m[1]}"/></svg>${m[0]}</button>`).join('');
 $('tabs').hidden=cur[2].length<2;$('tabs').setAttribute('aria-label',cur[0]);$('tabs').innerHTML=cur[2].map(t=>`<button data-t="${t}" aria-pressed="${t==tab}">${t}</button>`).join('');
 M.className=tab=='解説'&&doc>=0?'fill':'';M.scrollTop=0;
-if(tab=='今日')M.innerHTML=`<div class="in"><section class="panel"><h2>今週の予定</h2><ul class="rows"><li class="ev"><time>1/2(土)</time><span>架空の予定A</span></li><li class="ev"><time>1/3(日)</time><span>架空の予定B</span></li></ul></section><section class="panel"><h2>新着</h2><ul class="rows"><li><button class="go" data-t="ニュース"><i></i><span>ニュース</span><time>1/1(金)</time></button></li><li><button class="go" data-t="解説"><i></i><span>解説</span><time>1/1(金)</time></button></li></ul></section></div>`;
+if(tab=='今日')M.innerHTML=`<div class="in"><section class="panel"><h2>今週の予定</h2><ul class="rows"><li class="ev"><time>1/2(土)</time><span>架空の予定A</span></li><li class="ev"><time>1/3(日)</time><span>架空の予定B</span></li></ul></section><section class="panel"><h2>新着</h2><ul class="rows"><li><button class="go" data-t="ニュース"><i></i><span>ニュース</span><time>1/1(金)</time></button></li></ul></section></div>`;
 else if(tab=='解説'&&doc<0)M.innerHTML=`<div class="in"><h1>解説</h1><p class="d">図で読む、しくみの説明</p><ul class="rows list">${L.map(([t,d],i)=>`<li><button class="go" data-d="${i}"><span><b>${t}</b><time>${d}</time></span></button></li>`).join('')}</ul></div>`;
 else if(tab=='解説'){M.innerHTML=`<div class="bar"><button data-t="解説">一覧</button><p>${L[doc][1]}</p></div>`;
 const f=document.createElement('iframe');f.title=L[doc][0];f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');

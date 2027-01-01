@@ -10,6 +10,7 @@ import ReadingShelf from './ReadingShelf';
 import { keepBooksOf, loadBooks } from './readingRequest';
 import Updates from './Updates';
 import Insights from './Insights';
+import Explainers from './Explainers';
 import News from './News';
 import Shell from './components/Shell';
 import { menuOf } from './menu';
@@ -62,7 +63,7 @@ export default function App() {
       if (menuOf(next) === menuOf(view)) history.replaceState({ view: next }, '');
       else history.pushState({ view: next }, '');
       setView(next);
-    }
+    } else if (history.state?.explainer) history.back(); // The tab of an open page leads to its list.
     window.scrollTo(0, 0);
   };
 
@@ -104,6 +105,7 @@ export default function App() {
         : view === 'updates' ? <Updates key={user.uid} user={user} />
         : view === 'expenses' ? <Expenses key={user.uid} user={user} />
         : view === 'insights' ? <Insights key={user.uid} user={user} />
+        : view === 'explainers' ? <Explainers key={user.uid} user={user} />
         : view === 'news' ? <News key={user.uid} user={user} />
         : <Portal key={user.uid} user={user} onOpen={openView} />}
     </Shell>

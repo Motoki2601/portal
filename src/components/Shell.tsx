@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { CalendarDays, ChartColumn, List, LogOut } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartColumn, List, LogOut } from 'lucide-react';
 import { MENUS, menuOf } from '../menu';
 import type { View } from '../types';
 
-const icons = { today: CalendarDays, report: ChartColumn, list: List };
+const icons = { today: CalendarDays, read: BookOpen, review: ChartColumn, list: List };
 
 interface Props {
   view: View;
@@ -13,8 +13,8 @@ interface Props {
 }
 
 export default function Shell({ view, onNavigate, onSignOut, children }: Props) {
-  // News fills the space between the header and the menu and scrolls inside its own page.
-  const fill = view === 'news';
+  // These fill the space between the header and the menu and scroll inside their own page.
+  const fill = view === 'news' || view === 'explainers';
   const menu = menuOf(view);
   const sides = 'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]';
   return (
@@ -28,7 +28,7 @@ export default function Shell({ view, onNavigate, onSignOut, children }: Props) 
             aria-label="メニュー"
             className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] sm:static sm:h-full sm:border-0 sm:p-0"
           >
-            <ul className="grid grid-cols-3 sm:flex sm:h-full">
+            <ul className="grid grid-cols-4 sm:flex sm:h-full">
               {MENUS.map(({ id, label, tabs }) => {
                 const current = id === menu.id;
                 const Icon = icons[id];

@@ -51,4 +51,4 @@ export interface Update {
   sources?: { title: string; url: string }[]; // 画面がAPIより先に公開された間は届かない
 }
 
-export type View = 'today' | 'news' | 'updates' | 'expenses' | 'insights' | 'wishlist' | 'food' | 'alcohol' | 'reading';
+export type View = 'today' | 'news' | 'updates' | 'expenses' | 'insights' | 'explainers' | 'wishlist' | 'food' | 'alcohol' | 'reading';
