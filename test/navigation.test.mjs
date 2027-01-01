@@ -61,7 +61,7 @@ async function open(t, data = answers()) {
 
 test('four menus, each opening its left tab, and back returns to the tab seen before', async t => {
   const view = await open(t);
-  assert.deepEqual([...view.container.querySelectorAll('nav button')].map(b => b.textContent), ['今日', '読む', '振り返り', 'リスト']);
+  assert.deepEqual([...view.container.querySelectorAll('nav button')].map(b => b.textContent), ['今日', '読む', 'リスト', '振り返り']);
   assert.deepEqual(view.current(), ['今日', undefined]);
   await view.menu('読む');
   assert.deepEqual(view.tabs(), ['ニュース', '解説', 'アップデート']);
