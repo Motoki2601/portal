@@ -5,7 +5,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../http.mjs';
-import { createExpenseReader, createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
+import { createExpenseReader, createLifeExplainersReader, createLifeInsightsReader, createLifeReadingReader, createLifeRecipesReader, createLifeSource, createLifeSuppliesReader, createLifeUpdatesReader, createLifeWishlistReader } from '../life-reading.mjs';
 
 test('reading requires authorized user and never accepts a path', async t => {
   let calls = 0;
@@ -399,4 +399,50 @@ test('the log names the file, entry and field of an unusable record, never its c
   await fetch(`http://127.0.0.1:${server.address().port}/life/wishlist`, { headers: { Authorization: 'Bearer owner' } });
   assert.equal(logs.at(-1).reason, 'life: clone failed');
   assert(!JSON.stringify(logs).includes(secret));
+});
+
+const explainer = { id: 'sample', title: '架空の解説', date: '2026-01-05' };
+
+test('explainers are listed newest first, and only a listed page is returned', async () => {
+  const html = '<!DOCTYPE html><p>sample</p>';
+  const older = { ...explainer, id: 'older', date: '2025-01-05' };
+  const git = fakeGit({ 'explainers/index.json': JSON.stringify([older, explainer]), 'explainers/sample.html': html, 'explainers/hidden.html': html });
+  const reader = createLifeExplainersReader(createLifeSource('fixture', git.run));
+  assert.deepEqual(await reader.list(), { items: [explainer, older] });
+  assert.deepEqual(await reader.page('sample'), { html });
+  assert.equal(await reader.page('hidden'), null);
+  assert.equal(git.clones, 1);
+  await assert.rejects(reader.page('older'), /explainers\/older.html is missing/);
+});
+
+test('an unusable explainer list or page is a failure, and other files stay readable', async () => {
+  const source = files => createLifeSource('fixture', fakeGit({ 'notes/reading_log.md': 'log', ...files }).run);
+  const index = value => ({ 'explainers/index.json': JSON.stringify(value) });
+  for (const files of [{}, { 'explainers/index.json': '{' }, index({}), index([null]), index([explainer, explainer]), index([{ ...explainer, id: '../secret' }]),
+    index([{ ...explainer, title: ' ' }]), index([{ ...explainer, date: '2026-02-30' }]), index([{ ...explainer, memo: 'x' }])]) {
+    const life = source(files);
+    await assert.rejects(createLifeExplainersReader(life).list());
+    assert.equal(await createLifeReadingReader(life)(), 'log');
+  }
+  await assert.rejects(createLifeExplainersReader(source({ ...index([explainer]), 'explainers/sample.html': 'text' })).page('sample'), /not an HTML page/);
+  assert.equal(createLifeExplainersReader(null), null);
+});
+
+test('explainers require an authorized user and a plain id', async t => {
+  const calls = [];
+  const explainersReader = { list: async () => { calls.push('list'); return { items: [] }; }, page: async id => { calls.push(id); return id === 'sample' ? { html: 'x' } : null; } };
+  const server = createApi({ application: {}, allowedUids: ['owner'], allowedOrigins: ['https://portal.example'], verifyToken: async token => ({ uid: token }), explainersReader });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const get = (suffix, token) => fetch(`http://127.0.0.1:${server.address().port}/life/explainers${suffix}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  for (const suffix of ['', '/sample']) {
+    assert.equal((await get(suffix, null)).status, 401);
+    assert.equal((await get(suffix, 'other')).status, 403);
+    assert.equal((await get(`${suffix}?path=x`, 'owner')).status, 400);
+  }
+  assert.equal((await get('/..%2Fsecret', 'owner')).status, 404);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await (await get('', 'owner')).json(), { items: [] });
+  assert.deepEqual(await (await get('/sample', 'owner')).json(), { html: 'x' });
+  assert.equal((await get('/other', 'owner')).status, 404);
 });

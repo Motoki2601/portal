@@ -14,7 +14,17 @@ const WISHLIST = 'lists/wishlist.json';
 const RECIPES = 'lists/recipes.json';
 const INSIGHTS = 'docs/insights.html';
 const EXPENSES = 'finance/weekly.json';
-const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPENSES];
+const EXPLAINERS = 'explainers/index.json';
+const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPENSES, EXPLAINERS];
+const READERS = 8;
+
+const isExplainerId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(value);
+const explainerPath = id => `explainers/${id}.html`;
+
+// The pages that the index names. An unusable index names none here and fails when it is read.
+function explainerPaths(text) {
+  try { return [...new Set(JSON.parse(text).map(entry => entry?.id).filter(isExplainerId))].map(explainerPath); } catch { return []; }
+}
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
@@ -27,12 +37,18 @@ async function cloneFiles(privateKey, run) {
     await writeFile(hosts, hostKey, { mode: 0o600 });
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
     await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
-    return new Map(await Promise.all(PATHS.map(async path => {
+    const show = async path => {
       try {
         const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
         return [path, { text: stdout }];
       } catch (error) { return [path, { error }]; }
-    })));
+    };
+    const files = new Map(await Promise.all(PATHS.map(show)));
+    const pages = explainerPaths(files.get(EXPLAINERS).text);
+    for (let i = 0; i < pages.length; i += READERS) {
+      for (const [path, file] of await Promise.all(pages.slice(i, i + READERS).map(show))) files.set(path, file);
+    }
+    return files;
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -78,7 +94,7 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
       const current = await load().catch(error => { throw reasoned('life: clone failed', error); });
       try {
         return parse(...paths.map(path => {
-          const { text, error } = current.files.get(path);
+          const { text, error } = current.files.get(path) ?? { error: true };
           if (error) throw new Unusable(`${path} is missing or could not be read`);
           return text;
         }));
@@ -208,6 +224,37 @@ export function parseInsights(text) {
 
 export function createLifeInsightsReader(source) {
   return source && (() => source.read([INSIGHTS], parseInsights));
+}
+
+const EXPLAINER_FIELDS = { id: isExplainerId, title: isName, date: isDate };
+
+// One unusable entry fails the whole list, so a mistake in life is noticed instead of hiding a page.
+export function parseExplainers(text) {
+  const entries = parseJson(text);
+  if (!Array.isArray(entries)) throw new Unusable('must be an array');
+  const names = Object.keys(EXPLAINER_FIELDS);
+  entries.forEach((entry, index) => {
+    const wrong = names.find(name => !EXPLAINER_FIELDS[name](entry?.[name]));
+    if (wrong) throw new Unusable(`entry ${index + 1}: ${wrong}`);
+    if (Object.keys(entry).length !== names.length) throw new Unusable(`entry ${index + 1}: a field that is not known`);
+  });
+  if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Unusable('the same id is used twice');
+  return { items: entries.sort((a, b) => b.date.localeCompare(a.date)) }; // Stable: the file's order within a day.
+}
+
+export function createLifeExplainersReader(source) {
+  return source && {
+    list: () => source.read([EXPLAINERS], parseExplainers),
+    // null when the index does not name the page, so request input only selects a listed file.
+    async page(id) {
+      const { items } = await source.read([EXPLAINERS], parseExplainers);
+      if (!items.some(item => item.id === id)) return null;
+      return source.read([explainerPath(id)], text => {
+        if (!/^<!doctype html>/i.test(text)) throw new Unusable('not an HTML page');
+        return { html: text };
+      });
+    },
+  };
 }
 
 const yen = n => Number.isSafeInteger(n) && n >= 0;

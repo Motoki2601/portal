@@ -8,6 +8,14 @@ export const NOW = '2030-02-13T10:00:00+09:00';
 const LONG = 'とても長い名前の架空の商品スペシャルエディションSuperLongProductName2030WithoutAnySpaces';
 const page = body => `<!doctype html><html lang="ja"><meta charset="utf-8"><body style="font-family:sans-serif;margin:16px">${body}</body></html>`;
 
+// Its button works, and it tries what an explainer must not be able to do. A success stays on the screen.
+const explainer = page(`<h1>架空の解説</h1><button onclick="this.textContent = '動いた'">次へ</button><p id="leaks">確認中</p><script>(async () => {
+  const leaks = [];
+  const attempts = { 保存内容: () => localStorage.length, Cookie: () => document.cookie, 親の画面: () => parent.document.title, 通信: () => fetch('https://example.com/') };
+  for (const [name, attempt] of Object.entries(attempts)) try { await attempt(); leaks.push(name); } catch { /* Refused, as it should be. */ }
+  document.querySelector('#leaks').textContent = leaks.join('、') || 'なし';
+})();</script>`);
+
 const week = (start, end, total, previous) => ({
   start, end, total, previous, categories: { 食費: total * 0.6, '衣服・美容': total * 0.3, 未分類: total * 0.1 },
   insights: ['架空の気づきその1。', '架空の気づきその2。', '架空の気づきその3。'], action: '架空の、今週試すこと。',
@@ -56,6 +64,8 @@ export const ANSWERS = {
     months: [month('2030-02', '12', 3000000, 2234560), month('2030-01', '31', 3000000, 3100000), month('2029-11', '30', 3000000, 900000)],
   },
   '/life/insights': { html: page('<style>body{margin:0!important;background:#fff}article{border:1px solid #ccc;border-radius:12px;padding:16px}</style><article><h2>2/12（火）の振り返り</h2><p>架空の振り返りです。</p></article>') },
+  '/life/explainers': { items: [{ id: 'sample', title: '架空の解説', date: '2030-02-12' }, { id: 'long', title: LONG, date: '2029-01-10' }] },
+  '/life/explainers/sample': { html: explainer },
   '/life/wishlist': {
     items: [
       wish('1', {

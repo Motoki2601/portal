@@ -2,10 +2,10 @@ import type { View } from './types';
 
 export const MENUS = [
   { id: 'today', label: '今日', tabs: [{ view: 'today', label: '今日' }] },
-  { id: 'report', label: 'レポート', tabs: [
-    { view: 'news', label: 'ニュース' }, { view: 'updates', label: 'アップデート' },
-    { view: 'expenses', label: '家計' }, { view: 'insights', label: '振り返り' },
+  { id: 'read', label: '読む', tabs: [
+    { view: 'news', label: 'ニュース' }, { view: 'explainers', label: '解説' }, { view: 'updates', label: 'アップデート' },
   ] },
+  { id: 'review', label: '振り返り', tabs: [{ view: 'expenses', label: '家計' }, { view: 'insights', label: '使い方' }] },
   { id: 'list', label: 'リスト', tabs: [
     { view: 'wishlist', label: '欲しいもの' }, { view: 'food', label: '食事' },
     { view: 'alcohol', label: 'お酒' }, { view: 'reading', label: '読書' },
