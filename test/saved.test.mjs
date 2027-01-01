@@ -146,3 +146,22 @@ test('broken kept data is ignored', async t => {
   await signIn('A');
   assert(view.text().includes('予定'));
 });
+
+test('an answer whose body arrives after signing out is not kept', async t => {
+  const view = await visit(t, answers('予定'));
+  const inner = globalThis.fetch;
+  const release = [];
+  globalThis.fetch = async (url, options) => {
+    const response = await inner(url, options);
+    const body = await response.json();
+    return { ok: true, status: 200, json: () => new Promise(resolve => release.push(() => resolve(body))) };
+  };
+  await signIn('A');
+  await flush();
+  assert(release.length > 0);
+  await signIn(null);
+  await act(async () => release.forEach(go => go()));
+  await flush();
+  assert.equal(window.localStorage.getItem('portal-today:1'), null);
+  await view.unmount();
+});

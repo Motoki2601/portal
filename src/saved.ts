@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useEffect, useMemo } from 'react';
+import { auth } from './firebase';
 import { useApi } from './useApi';
 
 // The last schedule, supplies and lists stay on this device, so that the home screen and the lists
@@ -20,7 +21,9 @@ function read(): Saved | null {
   }
 }
 
+/** Keeps nothing for a user who has signed out meanwhile: an answer can arrive after the removal. */
 export function save(uid: string, path: Path, data: unknown) {
+  if (auth.currentUser?.uid !== uid) return;
   const saved = read();
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ uid, results: { ...(saved?.uid === uid ? saved.results : {}), [path]: data } }));
