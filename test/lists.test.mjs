@@ -8,7 +8,7 @@ const { default: WishlistPage } = await vite.load('/src/WishlistPage.tsx');
 const { default: RecipePage } = await vite.load('/src/RecipePage.tsx');
 
 const realFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = realFetch; });
+afterEach(() => { globalThis.fetch = realFetch; window.localStorage.clear(); });
 
 async function open(t, Page, path, items) {
   globalThis.fetch = async url => {

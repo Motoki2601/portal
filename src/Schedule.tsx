@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { useSavedApi } from './savedToday';
+import { useSavedApi } from './saved';
 import StaleNotice from './components/StaleNotice';
 import { japanDay, useJapanDay } from './japanDay';
 

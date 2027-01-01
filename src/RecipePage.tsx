@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import type { User } from 'firebase/auth';
 import type { RecipeItem, RecipeSortKey } from './types';
-import { useApi } from './useApi';
+import { useSavedApi } from './saved';
 import CollectionPage from './components/CollectionPage';
 import RecipeCard from './components/RecipeCard';
 import FilterBar from './components/FilterBar';
@@ -12,11 +12,11 @@ const SORT_OPTIONS: { value: RecipeSortKey; label: string }[] = [
 ];
 
 interface Props {
-  user: User;
+  user: User | null;
 }
 
 export default function RecipePage({ user }: Props) {
-  const { data, failed } = useApi<{ items: RecipeItem[] }>(user, '/life/recipes');
+  const { data, failed, previous } = useSavedApi<{ items: RecipeItem[] }>(user, '/life/recipes');
   const items = useMemo(() => data?.items ?? [], [data]);
   const [selectedTag, setSelectedTag] = useState('');
   const [sortKey, setSortKey] = useState<RecipeSortKey>('rank');
@@ -41,6 +41,7 @@ export default function RecipePage({ user }: Props) {
       totalCount={items.length}
       ready={data !== null}
       failed={failed}
+      previous={previous}
       filterBar={
         <FilterBar
           tags={tags}

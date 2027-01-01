@@ -8,6 +8,8 @@ interface Props {
   totalCount: number;
   ready: boolean;
   failed: boolean;
+  progress?: string | false;
+  previous?: boolean; // 前回の内容を出して、取得を待っている
   top?: ReactNode; // 絞り込みの上に置く
   emptyHint?: string;
   filterBar?: ReactNode;
@@ -15,11 +17,12 @@ interface Props {
   children: ReactNode;
 }
 
-export default function CollectionPage({ title, itemCount, totalCount, ready, failed, top, emptyHint = '追加は会話で伝えてください。', filterBar, summary, children }: Props) {
+export default function CollectionPage({ title, itemCount, totalCount, ready, failed, progress, previous, top, emptyHint = '追加は会話で伝えてください。', filterBar, summary, children }: Props) {
   return (
     <div className="space-y-4">
       <PageHeading
         title={title}
+        progress={progress || (previous && !failed && '更新中…')}
         detail={ready && <>{itemCount}件{summary && <span className="ml-4 font-bold">{summary}</span>}</>}
       />
 

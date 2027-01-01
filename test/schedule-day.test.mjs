@@ -2,7 +2,8 @@ import test, { after, afterEach, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, mount, startVite } from './render.mjs';
 
-const vite = await startVite();
+// User A is signed in, as in the app whenever these parts fetch something.
+const vite = await startVite({ './firebase': "export const auth = { currentUser: { uid: 'A' } };" });
 after(() => vite.close());
 const { default: Schedule } = await vite.load('/src/Schedule.tsx');
 const { default: Supplies } = await vite.load('/src/Supplies.tsx');

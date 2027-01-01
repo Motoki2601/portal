@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { auth } from './firebase';
+import { save, savedOf } from './saved';
 import { parseReadingLog, type ReadingBook } from './readingLog';
 
 // Lets the home screen fetch the reading log before the shelf is opened. The books stay in this
@@ -24,7 +25,15 @@ async function fetchBooks(user: User) {
   });
   if (!response.ok || auth.currentUser?.uid !== user.uid) throw Error();
   const { content } = await response.json() as { content: string };
-  return parseReadingLog(content);
+  const books = parseReadingLog(content);
+  save(user.uid, '/life/reading', { content });
+  return books;
+}
+
+/** The books of the last visit, or null. */
+export function savedBooks(uid: string | undefined) {
+  const saved = savedOf<{ content: string }>(uid, '/life/reading');
+  try { return saved && parseReadingLog(saved.content); } catch { return null; }
 }
 
 // Joins a request that is still running and otherwise asks again. A failure keeps earlier books.

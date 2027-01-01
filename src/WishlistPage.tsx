@@ -1,7 +1,7 @@
 import { useState, useMemo, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import type { WishItem, WishStatus, SortKey } from './types';
-import { useApi } from './useApi';
+import { useSavedApi } from './saved';
 import CollectionPage from './components/CollectionPage';
 import ItemCard from './components/ItemCard';
 import FilterBar from './components/FilterBar';
@@ -17,11 +17,11 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 interface Props {
-  user: User;
+  user: User | null; // null while the login is checked: the list can be read but not changed
 }
 
 export default function WishlistPage({ user }: Props) {
-  const { data, failed } = useApi<{ items: WishItem[] }>(user, '/life/wishlist');
+  const { data, failed, previous } = useSavedApi<{ items: WishItem[] }>(user, '/life/wishlist');
   const { edits, draft, store } = useWishEdits(user);
   const items = useMemo(() => withEdits(data?.items ?? [], edits), [data, edits]);
   const problem = edits.find(edit => edit.state !== 'waiting');
@@ -49,7 +49,7 @@ export default function WishlistPage({ user }: Props) {
 
   const add = (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!store || !name.trim()) return;
     store.add(name.trim());
     setName('');
     setUndo(null);
@@ -57,7 +57,7 @@ export default function WishlistPage({ user }: Props) {
   };
   const changeStatus = (item: WishItem, to: WishStatus) => {
     setUndo({ id: item.id, name: item.name, from: statusOf(item), to });
-    store.change(item, { status: to });
+    store?.change(item, { status: to });
   };
   const undone = undo && items.find(item => item.id === undo.id && statusOf(item) === undo.to);
   const open = filtered.filter(i => !isClosed(i));
@@ -72,11 +72,12 @@ export default function WishlistPage({ user }: Props) {
       totalCount={items.length}
       ready={data !== null}
       failed={failed}
+      previous={previous}
       emptyHint="上の欄に名前を入れると追加できます。"
       top={
         <form onSubmit={add} className="flex gap-3">
           <input aria-label="追加するものの名前" placeholder="欲しいものの名前" value={name} onChange={e => setName(e.target.value)} enterKeyHint="done" className="field flex-1" />
-          <button type="submit" className="btn btn-solid min-w-20 shrink-0">追加</button>
+          <button type="submit" disabled={!store} className="btn btn-solid min-w-20 shrink-0">追加</button>
         </form>
       }
       filterBar={
@@ -92,17 +93,18 @@ export default function WishlistPage({ user }: Props) {
           onShowDoneChange={setShowPurchased}
         />
       }
-      summary={(summary || saving) && <>{summary}{saving && <span role="status" className={summary ? 'ml-4' : ''}>保存中…</span>}</>}
+      progress={saving && '保存中…'}
+      summary={summary}
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => 
-          <ItemCard key={item.id} item={item} locked={edits.some(edit => edit.state !== 'waiting' && edit.seen.id === item.id)} onStatusChange={status => changeStatus(item, status)}
-            onEdit={() => { setUndo(null); store.openDraft(item); }} />
+          <ItemCard key={item.id} item={item} locked={!store || edits.some(edit => edit.state !== 'waiting' && edit.seen.id === item.id)} onStatusChange={status => changeStatus(item, status)}
+            onEdit={() => { setUndo(null); store?.openDraft(item); }} />
         )}
       </div>
     </CollectionPage>
 
-    {(problem || undone) && (
+    {store && (problem || undone) && (
       <>
         <div aria-hidden="true" className={problem ? 'h-32' : 'h-16'} />
         <div className="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl rounded-xl bg-ink px-4 py-2 text-white shadow-lg sm:bottom-4">
@@ -127,6 +129,6 @@ export default function WishlistPage({ user }: Props) {
         </div>
       </>
     )}
-    {draft && <WishEditor key={draft.seen.id} draft={draft} onChange={store.type} onFinish={store.closeDraft} />}
+    {store && draft && <WishEditor key={draft.seen.id} draft={draft} onChange={store.type} onFinish={store.closeDraft} />}
   </>);
 }

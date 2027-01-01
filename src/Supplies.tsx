@@ -1,6 +1,6 @@
 import type { User } from 'firebase/auth';
 import { useJapanDay } from './japanDay';
-import { useSavedApi } from './savedToday';
+import { useSavedApi } from './saved';
 import StaleNotice from './components/StaleNotice';
 
 interface Supply { name: string; date: string; daysLeft: number; confidence: 'medium' | 'high' }

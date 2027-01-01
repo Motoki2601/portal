@@ -18,13 +18,13 @@ import type { View } from './types';
 import { japanDay } from './japanDay';
 import { loadApi } from './useApi';
 import { startWishEdits } from './wishEdits';
-import { hasSavedToday, keepSavedTodayOf } from './savedToday';
+import { hasSaved, keepSavedOf, save } from './saved';
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [view, setView] = useState<View>('today');
   const leavingTo = useRef<View | undefined>(undefined);
-  const [savedToday] = useState(hasSavedToday);
+  const [saved] = useState(hasSaved);
 
   useEffect(() => onAuthStateChanged(auth, next => {
     keepBooksOf(next?.uid);
@@ -34,7 +34,7 @@ export default function App() {
   // An effect, so that it runs after the screens of the previous user have stopped writing.
   useEffect(() => {
     if (user === undefined) return;
-    keepSavedTodayOf(user?.uid);
+    keepSavedOf(user?.uid);
     return startWishEdits(user);
   }, [user]);
 
@@ -46,7 +46,9 @@ export default function App() {
     let active = true;
     void loadBooks(user).catch(() => {}).then(() => {
       if (!active) return;
-      for (const path of ['/life/wishlist', '/life/recipes', '/life/alcohols']) loadApi(user, path, japanDay(Date.now())).catch(() => {});
+      for (const path of ['/life/wishlist', '/life/recipes', '/life/alcohols'] as const) {
+        loadApi(user, path, japanDay(Date.now())).then(data => { if (active) save(user.uid, path, data); }, () => {});
+      }
     });
     return () => { active = false; };
   }, [user]);
@@ -80,12 +82,21 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
+  const kept = (current: User | null) => {
+    const key = current?.uid ?? 'checking';
+    return view === 'today' ? <Portal key={key} user={current} onOpen={openView} />
+      : view === 'wishlist' ? <WishlistPage key={key} user={current} />
+      : view === 'food' ? <RecipePage key={key} user={current} />
+      : view === 'alcohol' ? <AlcoholPage key={key} user={current} />
+      : view === 'reading' ? <ReadingShelf key={key} user={current} />
+      : null;
+  };
+
   // Someone was signed in at the last visit: show what was kept while the login is checked.
-  if (user === undefined && savedToday) {
+  if (user === undefined && saved) {
     return (
       <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
-        {view === 'today' ? <Portal user={null} onOpen={openView} />
-          : <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>}
+        {kept(null) ?? <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>}
       </Shell>
     );
   }
@@ -111,16 +122,12 @@ export default function App() {
 
   return (
     <Shell view={view} onNavigate={openView} onSignOut={() => void signOut(auth)}>
-      {view === 'wishlist' ? <WishlistPage key={user.uid} user={user} />
-        : view === 'food' ? <RecipePage key={user.uid} user={user} />
-        : view === 'alcohol' ? <AlcoholPage key={user.uid} user={user} />
-        : view === 'reading' ? <ReadingShelf key={user.uid} user={user} />
-        : view === 'updates' ? <Updates key={user.uid} user={user} />
+      {view === 'updates' ? <Updates key={user.uid} user={user} />
         : view === 'expenses' ? <Expenses key={user.uid} user={user} />
         : view === 'insights' ? <Insights key={user.uid} user={user} />
         : view === 'explainers' ? <Explainers key={user.uid} user={user} />
         : view === 'news' ? <News key={user.uid} user={user} />
-        : <Portal key={user.uid} user={user} onOpen={openView} />}
+        : kept(user)}
     </Shell>
   );
 }
