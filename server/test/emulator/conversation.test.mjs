@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createApplication } from '../application.mjs';
-import { createFirestoreRepository } from '../firestore.mjs';
-import { createReplenishmentOperations } from '../replenishment.mjs';
-import { createConversationRepository, createConversationApplication } from '../conversation.mjs';
-import { createCommerceTools, runCommerceConversation } from '../tools.mjs';
+import { createApplication } from '../../application.mjs';
+import { createFirestoreRepository } from '../../firestore.mjs';
+import { createReplenishmentOperations } from '../../replenishment.mjs';
+import { createConversationRepository, createConversationApplication } from '../../conversation.mjs';
+import { createCommerceTools, runCommerceConversation } from '../../tools.mjs';
 
 const clock = () => new Date('2026-10-05T00:00:00Z');
 test('anonymous history -> candidates -> research recommendation, corrections, switching and retries', async t => {

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createCsvImporter, identity } from '../amazon-csv.mjs';
-import { createReplenishmentOperations } from '../replenishment.mjs';
-import { csvFixture } from './csv-fixture.mjs';
+import { createCsvImporter, identity } from '../../amazon-csv.mjs';
+import { createReplenishmentOperations } from '../../replenishment.mjs';
+import { csvFixture } from '../csv-fixture.mjs';
 
 test('CSV -> strong product match -> live estimates, retries, correction and cancellation', async t => {
   assert(process.env.FIRESTORE_EMULATOR_HOST);

@@ -19,6 +19,7 @@ npm ci
 npm run build
 npx eslint src
 npm test
+npm run screens
 ```
 
 `server/` を変えたとき:
@@ -31,7 +32,9 @@ npm test
 
 認証、Firestore、`firestore.rules` に関わる変更では、`server/` で `npm run test:emulator` も動かす（Java 21以上が必要）。動かせない環境では、その旨をPRに書き、CIの結果で確かめる。
 
-- 本人は主にスマホで見る。画面の変更は狭い幅で確かめる。
+- 本人は主にスマホで見る。画面の変更は狭い幅で確かめる。`npm run screens` が架空のデータで全画面を開き、`screens/out/` に画像を残す。合格でも画像は自分の目で見て、変わった画面の画像を本人に見せる。
+- APIや表示する項目を足したら、`screens/data.mjs` に架空のデータも足す。
+- 不具合や指摘を直したら、同じことが起きたら失敗するテストかlintも足す。足せないときだけ、文章のルールにする。
 - ビルド・テスト、画面の確認、本番の確認を分けて報告する。していない確認を「できた」と書かない。
 
 ## CodexとClaude Codeの引き継ぎ
