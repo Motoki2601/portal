@@ -60,6 +60,7 @@ const minutes = count => count * 60000;
 function fakeGit(files) {
   const git = { clones: 0, broken: false, gate: null, files };
   git.run = async (command, args) => {
+    if (args.includes('ls-tree')) return { stdout: Object.keys(git.files).filter(path => path.startsWith(args.at(-1))).join('\n') };
     if (!args.includes('show')) {
       git.clones++;
       await git.gate;

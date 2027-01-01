@@ -17,7 +17,7 @@
 - お酒: 飲んだお酒の一覧と、その下の「飲みたい」欄、写真（非公開の life の `alcohols/records/` を表示。追加と修正は会話で行う）
 - 読書（非公開の life の読書記録を表示。追加は会話で行う）
 - アップデート状況（非公開の life の `docs/updates.json` を表示。追加は life の `docs/WORKFLOW.md` に従う）
-- ニュース（Claudeの新情報の日本語まとめ。非公開のCloud Storageに置いた直近2週間分を表示。仕様は `specs/001-claude-code-news/`）
+- ニュース（Claudeの新情報の日本語まとめ。life の `news/` にある直近2週間分を表示。仕様は `specs/001-claude-code-news/` と `specs/009-news-from-life/`）
 - 使い方の振り返り（非公開の life の `docs/insights.html` をそのまま表示。life の `insights-weekly` が週1回作り直す。スクリプトは動かさない）
 - 今週の予定（Googleカレンダーを読み取り専用で表示）
 

@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { NEWS, newsPath, recentDates } from './news.mjs';
 
 const exec = promisify(execFile);
 const hostKey = 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n';
@@ -18,7 +19,7 @@ const PATHS = [READING, ...SUPPLIES, UPDATES, WISHLIST, RECIPES, INSIGHTS, EXPEN
 
 // The repository, branch and files are fixed here; request input never reaches git.
 // Resolves to path -> { text } or { error }, so one missing file does not fail the others.
-async function cloneFiles(privateKey, run) {
+async function cloneFiles(privateKey, run, time) {
   const directory = await mkdtemp(join(tmpdir(), 'life-reading-'));
   try {
     const key = join(directory, 'key');
@@ -27,12 +28,21 @@ async function cloneFiles(privateKey, run) {
     await writeFile(hosts, hostKey, { mode: 0o600 });
     const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: `ssh -i ${key} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${hosts} -o BatchMode=yes` };
     await run('git', ['clone', '--quiet', '--depth=1', '--no-checkout', '--branch', 'main', 'git@github.com:Motoki2601/Personal-OS-Life.git', join(directory, 'repo')], { env, timeout: 30000, maxBuffer: 1024 * 1024 });
-    return new Map(await Promise.all(PATHS.map(async path => {
+    const show = async path => {
       try {
         const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'show', `HEAD:${path}`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
         return [path, { text: stdout }];
       } catch (error) { return [path, { error }]; }
-    })));
+    };
+    const files = new Map(await Promise.all(PATHS.map(show)));
+    // News has one file per day, so its folder is listed and only the days that can be shown are read.
+    try {
+      const { stdout } = await run('git', ['-C', join(directory, 'repo'), 'ls-tree', '--name-only', 'HEAD', `${NEWS}/`], { env, timeout: 10000, maxBuffer: 1024 * 1024, encoding: 'utf8' });
+      const paths = recentDates(stdout.split('\n'), time).map(newsPath);
+      for (const [path, file] of await Promise.all(paths.map(show))) files.set(path, file);
+      files.set(NEWS, { text: paths });
+    } catch (error) { files.set(NEWS, { error }); }
+    return files;
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -61,7 +71,7 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
     const startedAt = now().getTime();
     const age = saved && startedAt - saved.startedAt;
     if (saved && age >= 0 && age < REUSE_MS) return Promise.resolve(saved);
-    pending ??= cloneFiles(privateKey, run)
+    pending ??= cloneFiles(privateKey, run, startedAt)
       .then(files => (saved = { files, startedAt }))
       .finally(() => { pending = null; });
     return pending;
@@ -78,7 +88,7 @@ export function createLifeSource(privateKey, run = exec, now = () => new Date())
       const current = await load().catch(error => { throw reasoned('life: clone failed', error); });
       try {
         return parse(...paths.map(path => {
-          const { text, error } = current.files.get(path);
+          const { text, error } = current.files.get(path) ?? { error: true };
           if (error) throw new Unusable(`${path} is missing or could not be read`);
           return text;
         }));
