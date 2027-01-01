@@ -24,6 +24,8 @@ export interface WishItem {
   updatedAt: string;
 }
 
+export type WishChanges = Partial<Pick<WishItem, 'name' | 'price' | 'url' | 'rank' | 'tags' | 'memo' | 'why' | 'next' | 'status'>>;
+
 export type SortKey = 'rank' | 'price_asc' | 'price_desc' | 'createdAt';
 
 export interface RecipeItem {

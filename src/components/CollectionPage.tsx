@@ -8,12 +8,14 @@ interface Props {
   totalCount: number;
   ready: boolean;
   failed: boolean;
+  top?: ReactNode; // 絞り込みの上に置く
+  emptyHint?: string;
   filterBar?: ReactNode;
   summary?: ReactNode;
   children: ReactNode;
 }
 
-export default function CollectionPage({ title, itemCount, totalCount, ready, failed, filterBar, summary, children }: Props) {
+export default function CollectionPage({ title, itemCount, totalCount, ready, failed, top, emptyHint = '追加は会話で伝えてください。', filterBar, summary, children }: Props) {
   return (
     <div className="space-y-4">
       <PageHeading
@@ -25,13 +27,14 @@ export default function CollectionPage({ title, itemCount, totalCount, ready, fa
         {failed ? 'Lifeから取得できませんでした。時間をおいても直らないときは、Lifeのファイルの形式を確認してください。' : 'Lifeからリストを読み込んでいます。'}
       </p>}
       {ready && failed && <StaleNotice />}
+      {ready && top}
       {totalCount > 0 && filterBar}
 
       {!ready ? null : itemCount === 0 ? (
         <div className="panel px-6 py-14 text-center">
           <p className="font-bold">{totalCount === 0 ? 'まだ何もありません' : '条件に一致するものがありません'}</p>
           <p className="mt-1 text-sm text-muted">
-            {totalCount === 0 ? '追加は会話で伝えてください。' : 'タグや表示の条件を変えてみてください。'}
+            {totalCount === 0 ? emptyHint : 'タグや表示の条件を変えてみてください。'}
           </p>
         </div>
       ) : children}

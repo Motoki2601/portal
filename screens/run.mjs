@@ -41,7 +41,7 @@ async function open(browser, url, width, api) {
   page.on('pageerror', error => problems.add(`${width}px：画面のエラー ${error.message}`));
   page.on('console', message => {
     // The fixed clock is a script, which the frames of the reports refuse as they should.
-    const expected = /^(Connecting to|Refused to connect to|Fetch API cannot load) .*https:\/\/example\.com\//.test(message.text()) || message.text().startsWith("Blocked script execution in 'about:srcdoc'") || (api.down && message.text().startsWith('Failed to load resource'));
+    const expected = /^(Connecting to|Refused to connect to|Fetch API cannot load) .*https:\/\/example\.com\//.test(message.text()) || message.text().startsWith("Blocked script execution in 'about:srcdoc'") || ((api.down || api.refuseSaves) && message.text().startsWith('Failed to load resource'));
     if (message.type() === 'error' && !expected) problems.add(`${width}px：コンソールのエラー ${message.text()}`);
   });
   await context.route(target => target.origin !== new URL(url).origin && target.protocol.startsWith('http'), route => {
@@ -53,7 +53,8 @@ async function open(browser, url, width, api) {
       problems.add(`架空のデータがない通信：${target.origin}${target.pathname}（APIなら screens/data.mjs に足す）`);
       return route.abort();
     }
-    if (api.down) return route.fulfill({ status: 500, headers, body: '' });
+    if (api.down || (api.refuseSaves && route.request().method() === 'POST')) return route.fulfill({ status: 500, headers, body: '' });
+    if (api.holdSaves && route.request().method() === 'POST') return; // Never answered.
     return Buffer.isBuffer(answer) ? route.fulfill({ headers, contentType: 'image/png', body: answer }) : route.fulfill({ headers, json: answer });
   });
   await page.goto(url);
@@ -104,7 +105,7 @@ async function check(page, width, name) {
 }
 
 async function look(browser, url, width) {
-  const api = { down: false };
+  const api = { down: false, refuseSaves: false, holdSaves: false };
   const { page, close } = await open(browser, url, width, api);
   await visitAll(page, async name => {
     await settle(page);
@@ -113,6 +114,39 @@ async function look(browser, url, width) {
     if (await page.locator('main details:not([open])').count()) {
       await page.locator('main details').evaluateAll(all => all.forEach(one => { one.open = true; }));
       await check(page, width, `${name}（すべて開く）`);
+    }
+    if (name.endsWith('欲しいもの')) {
+      await page.getByRole('button', { name: /を編集$/ }).first().click();
+      const form = page.getByRole('dialog');
+      await form.getByLabel('名前').fill('');
+      await form.getByLabel('商品ページのURL').fill('example');
+      await form.getByRole('button', { name: '閉じる' }).click();
+      await form.getByRole('alert').first().waitFor();
+      if (await form.evaluate(element => element.scrollWidth > element.clientWidth)) problems.add(`${width}px「${name}」：編集の画面が横にはみ出している`);
+      // The form scrolls inside itself, so the window is made as tall as its content.
+      await page.setViewportSize({ width, height: await form.evaluate(element => element.scrollHeight) });
+      pictures.push({ width, name: `${name}（編集）`, image: await page.screenshot({ animations: 'disabled' }) });
+      await page.setViewportSize({ width, height: HEIGHT });
+      await form.getByRole('button', { name: '変更をやめる' }).click();
+      await form.waitFor({ state: 'detached' });
+
+      // The answer to the save is the same list, so the item comes back: only the message is looked at.
+      const bar = async (label, text) => {
+        await page.getByText(text).waitFor();
+        pictures.push({ width, name: `${name}（${label}）`, image: await page.screenshot({ animations: 'disabled' }) });
+      };
+      const state = page.getByLabel(/の状態$/).last();
+      api.refuseSaves = true;
+      await state.selectOption('bought');
+      await bar('保存の失敗', '保存できませんでした');
+      if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.add(`${width}px「${name}」：失敗の知らせが横にはみ出している`);
+      await page.getByRole('button', { name: '取り消す' }).click();
+      api.refuseSaves = false;
+      api.holdSaves = true;
+      await state.selectOption('bought');
+      await bar('元に戻す', '「買った」にしました');
+      api.holdSaves = false;
+      await page.getByRole('button', { name: '元に戻す' }).click();
     }
     if (name.endsWith('お酒')) {
       await page.locator('main table button').first().click();

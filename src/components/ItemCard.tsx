@@ -1,13 +1,18 @@
-import type { WishItem } from '../types';
-import { ExternalLink } from 'lucide-react';
+import type { WishItem, WishStatus } from '../types';
+import { ExternalLink, Pencil } from 'lucide-react';
 import { isClosed, statusOf, STATUS_LABELS } from '../wishStatus';
 import CollectionCard from './CollectionCard';
 
 const yen = (price: number) => `¥${price.toLocaleString()}`;
 
-export default function ItemCard({ item }: { item: WishItem }) {
-  const done = isClosed(item);
-  const status = STATUS_LABELS[statusOf(item)];
+interface Props {
+  item: WishItem;
+  locked: boolean; // 保存できなかった変更を、先に片付けてもらう
+  onStatusChange: (status: WishStatus) => void;
+  onEdit: () => void;
+}
+
+export default function ItemCard({ item, locked, onStatusChange, onEdit }: Props) {
   const facts = [{ label: '欲しい理由', text: item.why }, { label: '次にすること', text: item.next }].filter(fact => fact.text);
   const candidates = item.candidates ?? [];
   return (
@@ -20,9 +25,17 @@ export default function ItemCard({ item }: { item: WishItem }) {
       url={item.url}
       linkLabel="商品ページを開く"
       notes={[{ label: 'メモ', text: item.memo }]}
-      done={done}
-      doneLabel={status}
-      badge={done ? undefined : status}
+      done={isClosed(item)}
+      status={
+        <select aria-label={`${item.name}の状態`} disabled={locked} value={statusOf(item)} onChange={e => onStatusChange(e.target.value as WishStatus)} className="field min-h-11 w-auto py-1 text-sm font-bold disabled:opacity-50">
+          {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      }
+      action={
+        <button type="button" disabled={locked} onClick={onEdit} aria-label={`${item.name}を編集`} className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-bold text-accent not-disabled:hover:bg-subtle disabled:opacity-50">
+          <Pencil size={16} aria-hidden="true" />編集
+        </button>
+      }
     >
       {facts.length > 0 && (
         <dl className="mt-3 space-y-2 text-sm">
