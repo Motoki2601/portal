@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import PageHeading from './components/PageHeading';
 import { latestExpenses, useMarkSeen } from './seen';
+import { useJapanDay } from './japanDay';
 import { useApi } from './useApi';
 import StaleNotice from './components/StaleNotice';
 import { addMonths, monthChange, monthEnded, monthHint, monthWords, ranked, weekWords, yen, type Month, type Week } from './expenseWords';
@@ -138,42 +139,33 @@ function Categories({ rows, total }: { rows: [string, number][]; total: number }
   </table>;
 }
 
-/** Every saved month, oldest first. The balance at the top does not follow the selection. */
-function MonthTrend({ months, shown }: { months: Month[]; shown: boolean }) {
+/** Last month and this month. Earlier months are only compared with. The balance at the top does not follow the selection. */
+function MonthTrend({ months, names }: { months: Month[]; names: string[] }) {
   const [selected, select] = useState('');
-  const pane = useRef<HTMLDivElement>(null);
-  const month = months.find(m => m.month === selected) ?? months[0];
-  const max = Math.max(...months.map(m => m.expense));
-  const names = [];
-  for (let name = months[months.length - 1].month; name <= months[0].month; name = addMonths(name, 1)) names.push(name);
-
-  // A closed section has no size, so the newest month is brought into view when it is opened.
-  useLayoutEffect(() => {
-    if (shown && pane.current) pane.current.scrollLeft = pane.current.scrollWidth;
-  }, [shown, names.length]);
+  const shown = months.filter(m => names.includes(m.month));
+  const month = shown.find(m => m.month === selected) ?? shown[0];
+  const max = Math.max(...shown.map(m => m.expense));
 
   return <>
     <p className="text-sm text-muted">最大 {yen(max)}</p>
-    <div ref={pane} className="mt-2 overflow-x-auto overscroll-x-contain" role="group" aria-label="月別の支出">
-      <div className="flex pb-2">
-        {names.map((name, i) => {
-          const value = months.find(m => m.month === name);
-          const current = value === month;
-          const ended = value && monthEnded(value);
-          const label = name + '　' + (value ? yen(value.expense) + (ended ? '' : `（${Number(value.through.slice(8))}日まで）`) : '記録なし');
-          return <button key={name} type="button" disabled={!value} aria-label={label} title={label} aria-pressed={current} onClick={() => select(name)}
-            className="min-w-14 flex-1 rounded-lg text-sm tabular-nums hover:bg-subtle focus-visible:outline-offset-[-3px] aria-pressed:bg-ink/5 aria-pressed:font-bold">
-            <span className="relative mb-1 block h-[140px] border-b border-line">
-              {value ? <span className={'absolute bottom-0 left-1/2 w-7 -translate-x-1/2 rounded-t-md '
-                + (ended ? current ? 'bg-ink' : 'bg-neutral-400' : 'border-2 border-b-0 border-dashed bg-white ' + (current ? 'border-ink' : 'border-neutral-500'))}
-                style={{ height: Math.max(2, 128 * value.expense / (max || 1)) }} />
-                : <span className="absolute inset-x-0 bottom-1 text-muted">–</span>}
-            </span>
-            {Number(name.slice(5))}月
-            <span className="block min-h-5 text-xs font-normal text-muted">{i === 0 || name.endsWith('-01') ? name.slice(0, 4) + '年' : ''}</span>
-          </button>;
-        })}
-      </div>
+    <div className="mt-2 flex pb-2" role="group" aria-label="月別の支出">
+      {names.map((name, i) => {
+        const value = months.find(m => m.month === name);
+        const current = value === month;
+        const ended = value && monthEnded(value);
+        const label = name + '　' + (value ? yen(value.expense) + (ended ? '' : `（${Number(value.through.slice(8))}日まで）`) : '記録なし');
+        return <button key={name} type="button" disabled={!value} aria-label={label} title={label} aria-pressed={current} onClick={() => select(name)}
+          className="flex-1 rounded-lg text-sm tabular-nums hover:bg-subtle focus-visible:outline-offset-[-3px] aria-pressed:bg-ink/5 aria-pressed:font-bold">
+          <span className="relative mb-1 block h-[140px] border-b border-line">
+            {value ? <span className={'absolute bottom-0 left-1/2 w-7 -translate-x-1/2 rounded-t-md '
+              + (ended ? current ? 'bg-ink' : 'bg-neutral-400' : 'border-2 border-b-0 border-dashed bg-white ' + (current ? 'border-ink' : 'border-neutral-500'))}
+              style={{ height: Math.max(2, 128 * value.expense / (max || 1)) }} />
+              : <span className="absolute inset-x-0 bottom-1 text-muted">–</span>}
+          </span>
+          {Number(name.slice(5))}月
+          <span className="block min-h-5 text-xs font-normal text-muted">{i === 0 || name.endsWith('-01') ? name.slice(0, 4) + '年' : ''}</span>
+        </button>;
+      })}
     </div>
     <div aria-live="polite" className="mt-2 rounded-lg bg-subtle p-3 text-sm tabular-nums">
       <p className="flex flex-wrap justify-between gap-1">
@@ -189,12 +181,12 @@ function MonthTrend({ months, shown }: { months: Month[]; shown: boolean }) {
   </>;
 }
 
-/** A single month has nothing to compare, so it is shown only when it has categories. */
-const hasTrend = (months: Month[]) => months.length > 1 || Boolean(months[0]?.categories);
+/** Nothing is shown when neither this month nor last month has been saved. */
 function MonthFold({ months }: { months: Month[] }) {
-  const [open, setOpen] = useState(false);
-  return hasTrend(months) && <Fold title="月別の支出推移" hint={monthHint(months)} onToggle={setOpen}>
-    <MonthTrend months={months} shown={open} />
+  const now = useJapanDay().slice(0, 7);
+  const names = [addMonths(now, -1), now];
+  return months.some(m => names.includes(m.month)) && <Fold title="月別の支出推移" hint={monthHint(months, names)}>
+    <MonthTrend months={months} names={names} />
   </Fold>;
 }
 
@@ -246,6 +238,6 @@ export default function Expenses({ user }: { user: User }) {
     {!data && failed ? <p role="alert">家計レポートを取得できませんでした。時間をおいて開き直してください。</p>
       : !data ? <p role="status">読み込み中…</p>
       : data.weeks.length ? <History weeks={data.weeks} months={months} />
-      : <>{hasTrend(months) && <section className="panel"><MonthFold months={months} /></section>}<p>保存済みの週はありません。</p></>}
+      : <><section className="panel empty:hidden"><MonthFold months={months} /></section><p>保存済みの週はありません。</p></>}
   </div>;
 }

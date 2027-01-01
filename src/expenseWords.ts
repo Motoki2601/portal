@@ -40,12 +40,13 @@ export function monthChange(month: Month, months: Month[]) {
   return delta ? `前の月より${yen(Math.abs(delta))}${delta < 0 ? '少ない' : '多い'}` : '前の月と同じ金額';
 }
 
-/** The closed section tells the change of the newest month that has ended. */
-export function monthHint(months: Month[]) {
-  const month = months.find(monthEnded) ?? months[0];
+/** The closed section tells the change of the newest month that has ended, among the months it draws. */
+export function monthHint(months: Month[], names: string[]) {
+  const shown = months.filter(m => names.includes(m.month));
+  const month = shown.find(monthEnded) ?? shown[0];
   const name = `${Number(month.month.slice(5))}月は`;
   const before = months.find(m => m.month === addMonths(month.month, -1));
-  return name + (monthEnded(month) && before && monthEnded(before) ? monthChange(month, months) : yen(month.expense));
+  return name + (monthEnded(month) && before && monthEnded(before) ? monthChange(month, months) : yen(month.expense) + (monthEnded(month) ? '' : `（${Number(month.through.slice(8))}日まで）`));
 }
 
 export function weekWords(week: Week) {
