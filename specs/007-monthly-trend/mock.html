@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>月別の支出推移（見本）</title>
+<style>
+:root{--accent:#0069d1;--ink:#1a1a1a;--muted:#595959;--line:#ccc;--subtle:#f2f2f2}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.7 'Hiragino Sans','Noto Sans JP','Noto Sans CJK JP','Yu Gothic UI',Meiryo,sans-serif;letter-spacing:.02em;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+p,h1,h2{margin:0}h1{font-size:28px;line-height:1.5}h2{font-size:16px}
+main{max-width:480px;margin:auto;padding:16px 16px 48px}
+.demo{background:var(--subtle);padding:8px 16px;font-size:12px;color:var(--muted)}
+.demo div{display:flex;gap:4px;margin-top:4px}.demo button{flex:1;min-height:44px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+.demo [aria-pressed=true]{border:2px solid var(--ink);color:var(--ink);font-weight:700}
+.panel{border:1px solid var(--line);border-radius:12px;margin-top:16px}.pad{padding:20px}
+.muted{color:var(--muted);font-size:14px;font-weight:400}
+.big{font-size:42px;line-height:1.3;font-weight:700;letter-spacing:0;white-space:nowrap}.big small{font-size:20px;margin-left:2px}
+.io{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;margin-top:16px;font-size:14px}.io b{text-align:right}.in{color:var(--accent)}
+.bar{height:12px;background:var(--subtle);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}.bar .blue{background:var(--accent)}
+summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 20px;cursor:pointer}summary::-webkit-details-marker{display:none}
+summary>span{flex:1;min-width:0}summary span span{display:block}
+summary::after{content:"";width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open] summary::after{transform:rotate(225deg)}
+.body{padding:0 20px 20px}
+.scroll{overflow-x:auto;margin-top:8px}.plot{display:flex;min-width:100%}
+.plot button{flex:1 0 56px;padding:0;font-size:14px;line-height:1.4;border-radius:8px}
+.plot button>span{display:block;position:relative;height:140px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.plot i{position:absolute;left:50%;margin-left:-14px;width:28px;bottom:0;background:#a3a3a3;border-radius:4px 4px 0 0}
+.plot em{position:absolute;inset:auto 0 4px;font-style:normal;color:var(--muted)}
+.plot small{display:block;min-height:17px;font-size:12px;color:var(--muted);font-weight:400}
+.plot .part i{background:#fff;border:2px dashed #767676;border-bottom:0}
+.plot [aria-pressed=true]{font-weight:700;background:var(--subtle)}.plot [aria-pressed=true] i{background:var(--ink)}.plot .part[aria-pressed=true] i{background:#fff;border-color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;margin-top:12px;padding:12px;border-radius:8px;background:var(--subtle);font-size:14px}.pick p{width:100%}
+.note{margin-top:8px;font-size:12px;color:var(--muted)}
+:focus-visible{outline:4px solid #000;outline-offset:-3px}
+</style></head><body>
+<div class="demo">見本。金額はすべて架空です。場面を切り替えられます。<div id="scenes"></div></div>
+<main id="main"></main>
+<script>
+const yen=n=>n.toLocaleString('ja-JP')+'円', num=m=>Number(m.slice(5));
+const step=(m,n)=>new Date(Date.UTC(+m.slice(0,4),num(m)-1+n,1)).toISOString().slice(0,7);
+const spent=[174000,183200,198500,176400,0,191000,168300,202700,185600,179900,194100,172800,188000,181500];
+const all=spent.map((expense,i)=>({month:step('2027-06',-i),expense,day:i?0:18})).filter(x=>x.expense); // 間の1か月は記録なし
+const scenes={'2か月分':all.slice(0,2),'半年分':all.slice(0,5),'1年以上':all};
+let scene='2か月分',picked='';
+const diff=(a,b)=>a===b?'前の月と同じ金額':`前の月より${yen(Math.abs(a-b))}${a<b?'少ない':'多い'}`;
+function draw(){
+  const months=scenes[scene],get=m=>months.find(x=>x.month===m),latest=months[0],now=get(picked)??latest;
+  const done=months.find(x=>!x.day),before=get(step(done.month,-1)),max=Math.max(...months.map(x=>x.expense)),cols=[];
+  for(let m=months.at(-1).month;m<=latest.month;m=step(m,1))cols.push(m);
+  const prev=get(step(now.month,-1)),income=250000;
+  const hint=`${num(done.month)}月は`+(before?diff(done.expense,before.expense):yen(done.expense));
+  const wasOpen=document.querySelector('details')?.open,left=document.querySelector('.scroll')?.scrollLeft;
+  main.innerHTML=`<h1>家計レポート</h1><p class="muted">マネーフォワード ME・収入と支出</p>
+  <section class="panel pad"><h2>${num(latest.month)}月の収支<span class="muted">（${latest.day}日まで）</span></h2><p class="big">+${(income-latest.expense).toLocaleString('ja-JP')}<small>円</small></p><p>入ったお金の${Math.floor(latest.expense*100/income)}%を使いました。今のところ黒字です。</p>
+  <div class="io"><span>収入</span><div class="bar"><i class="blue"></i></div><b class="in">${yen(income)}</b><span>支出</span><div class="bar"><i style="width:${latest.expense*100/income}%"></i></div><b>${yen(latest.expense)}</b></div></section>
+  <section class="panel"><details ${wasOpen?'open':''}><summary><span><b>月別の支出推移</b><span class="muted">${hint}</span></span></summary><div class="body">
+  <p class="muted">最大 ${yen(max)}</p><div class="scroll"><div class="plot">${cols.map((m,i)=>{const x=get(m);return `<button data-month="${m}" class="${x?.day?'part':''}" ${x?'':'disabled'} aria-pressed="${m===now.month}" aria-label="${m} ${x?yen(x.expense):'記録なし'}"><span>${x?`<i style="height:${x.expense*128/max}px"></i>`:'<em>–</em>'}</span>${num(m)}月<small>${!i||num(m)===1?m.slice(0,4)+'年':''}</small></button>`}).join('')}</div></div>
+  <div class="pick" aria-live="polite"><span>${now.month.slice(0,4)}年${num(now.month)}月${now.day?`（${now.day}日まで）`:''}</span><b>${yen(now.expense)}</b><p class="muted">${now.day?'まだ途中なので、前の月とは比べていません。':prev?diff(now.expense,prev.expense):'前の月の記録がありません。'}</p></div>
+  <p class="note">棒をタップすると、その月の金額が出ます。点線は途中の月、– は記録なし。</p></div></details></section>
+  <section class="panel pad"><p class="muted">この下は今と同じ（この週の支出、費目別、週別の推移、気づき）</p></section>`;
+  document.getElementById('scenes').innerHTML=Object.keys(scenes).map(k=>`<button aria-pressed="${k===scene}" data-scene="${k}">${k}</button>`).join('');
+  const box=main.querySelector('.scroll'),d=main.querySelector('details');
+  const place=()=>{box.scrollLeft=left??9999};if(d.open)place();else d.ontoggle=()=>{box.scrollLeft=9999;d.ontoggle=null};
+}
+document.onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.scene){scene=d.scene;picked='';document.querySelector('.scroll').scrollLeft=9999}if(d.month)picked=d.month;draw();if(d.scene)document.querySelector('.scroll').scrollLeft=9999};
+draw();
+</script></body></html>
