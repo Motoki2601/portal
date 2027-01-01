@@ -4,6 +4,9 @@ import PageHeading from './components/PageHeading';
 import { latestInsights, useMarkSeen } from './seen';
 import { useApi } from './useApi';
 
+// The page comes with a white background. These are the colors of index.css, which do not reach into the frame.
+const colors = '<style>body{background:#f7f6f3}article,details{background:#fff;border-color:#e4e1da}.tile{background:#efece5}</style>';
+
 /** Shows the page that life built. Scripts stay disabled; the same origin is only used to measure its height. */
 function Report({ html }: { html: string }) {
   const [height, setHeight] = useState(600);
@@ -11,7 +14,7 @@ function Report({ html }: { html: string }) {
   useEffect(() => () => observer.current?.disconnect(), []);
 
   return (
-    <iframe title="振り返りのレポート" sandbox="allow-same-origin" srcDoc={html} className="block w-full" style={{ height }}
+    <iframe title="振り返りのレポート" sandbox="allow-same-origin" srcDoc={html + colors} className="block w-full" style={{ height }}
       onLoad={event => {
         const body = event.currentTarget.contentDocument?.body;
         if (!body) return;

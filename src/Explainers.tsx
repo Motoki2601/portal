@@ -16,7 +16,7 @@ function Page({ user, item }: { user: User; item: Item }) {
   const { data, failed } = useApi<{ html: string }>(user, `/life/explainers/${item.id}`);
   return (
     <>
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 sm:px-6">
+      <div className="band flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 sm:px-6">
         <button type="button" onClick={() => history.back()} className="-ml-1 flex min-h-12 items-center gap-1 pr-3 font-bold text-accent">
           <ChevronLeft size={20} aria-hidden="true" />一覧
         </button>

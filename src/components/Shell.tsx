@@ -62,7 +62,7 @@ export default function Shell({ view, onNavigate, onSignOut, children }: Props) 
         ? `mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col ${sides} pb-[calc(4rem+1px+env(safe-area-inset-bottom))] sm:pb-0`
         : `mx-auto max-w-5xl ${sides}`}>
         {menu.tabs.length > 1 && (
-          <div role="group" aria-label={menu.label} className="flex shrink-0 border-b border-line px-2 sm:px-4">
+          <div role="group" aria-label={menu.label} className="band flex shrink-0 border-b border-line px-2 sm:px-4">
             {menu.tabs.map(tab => (
               <button key={tab.view} type="button" onClick={() => onNavigate(tab.view)} aria-pressed={tab.view === view}
                 className={`-mb-px min-h-12 flex-1 border-b-4 text-sm whitespace-nowrap sm:flex-none sm:px-6 sm:text-base ${
