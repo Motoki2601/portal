@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { WishChanges, WishItem } from './types';
-import { fieldsOf, type WishFields } from './wishForm';
+import { changesOf, fieldsOf, type WishFields } from './wishForm';
 import { postApi, putApi, refetchApi } from './useApi';
 
 // Changes to the wishlist that Life does not have yet (see specs/010-wishlist-edit). They are sent
@@ -17,7 +17,8 @@ export interface WishEdit {
   changes: WishChanges;
   state: 'waiting' | 'failed' | 'conflict'; // Only waiting ones are sent. The others wait for the user.
 }
-export interface WishDraft { seen: WishItem; fields: WishFields }
+// `seen` follows the saves of earlier changes, and `before` stays what the form showed when it was opened.
+export interface WishDraft { seen: WishItem; before: WishFields; fields: WishFields }
 interface Kept { edits: WishEdit[]; draft: WishDraft | null }
 
 const EMPTY: Kept = { edits: [], draft: null };
@@ -64,7 +65,15 @@ class Store {
     this.listeners.forEach(listener => listener());
   }
 
-  setDraft = (draft: WishDraft | null) => this.set({ draft });
+  openDraft = (item: WishItem) => this.set({ draft: { seen: item, before: fieldsOf(item), fields: fieldsOf(item) } });
+
+  type = (fields: WishFields) => { if (this.kept.draft) this.set({ draft: { ...this.kept.draft, fields } }); };
+
+  closeDraft = (save: boolean) => {
+    const { draft } = this.kept;
+    this.set({ draft: null });
+    if (save && draft) this.change(draft.seen, changesOf(draft.before, draft.fields));
+  };
 
   add = (name: string) => {
     const now = new Date().toISOString();
@@ -93,7 +102,7 @@ class Store {
   reopen = (edit: WishEdit, latest: WishItem) => {
     const changes = Object.assign({}, ...this.kept.edits.filter(other => other.seen.id === edit.seen.id).map(other => other.changes)) as WishChanges;
     this.discard(edit);
-    this.set({ draft: { seen: latest, fields: fieldsOf({ ...latest, ...changes }) } });
+    this.set({ draft: { seen: latest, before: fieldsOf(latest), fields: fieldsOf({ ...latest, ...changes }) } });
     if (changes.status) this.change(latest, { status: changes.status }); // The form has no field for it.
   };
 

@@ -124,6 +124,22 @@ test('closing the form saves what was changed, once, and nothing when nothing wa
   assert.equal(kept(), null);
 });
 
+test('going back to an earlier value while that value is being saved is not lost', async t => {
+  const server = api([wish('1')]);
+  const gates = [deferred(), deferred(), deferred()];
+  server.answer = async body => { await gates[server.posts.length - 1].promise; return server.save(body); };
+  const view = await visit(t); await view.open();
+  const write = async memo => { await view.press('架空の品1を編集'); await view.type(view.field('memo'), memo); };
+  await write('A'); await view.press('閉じる');
+  await write('B'); await view.press('閉じる');
+  await write('A');
+  gates[0].resolve(); await flush(); // Life has A now, and B is still waiting.
+  await view.press('閉じる');
+  gates[1].resolve(); gates[2].resolve(); await flush();
+  assert.equal(server.items[0].memo, 'A');
+  assert(!view.text().includes('先に変更'));
+});
+
 test('the back gesture also saves, and the form stays open while something is wrong', async t => {
   const server = api([wish('1')]);
   const view = await visit(t); await view.open();
@@ -254,9 +270,9 @@ test('signing out or another user removes what was kept, and nothing more is sen
 test('the form accepts ordinary ways to write a price and refuses what Life would refuse', () => {
   const item = wish('1', { price: 1.5, tags: ['a', 'b'] });
   const fields = fieldsOf(item);
-  assert.deepEqual(changesOf(item, fields), {});
-  for (const [price, value] of [['１，２００円', 1200], ['¥3,000', 3000], ['', 0], ['0', 0]]) assert.deepEqual(changesOf(item, { ...fields, price }), { price: value });
-  assert.deepEqual(changesOf(item, { ...fields, tags: ' a 、c，c', why: ' 理由 ' }), { tags: ['a', 'c'], why: '理由' });
+  assert.deepEqual(changesOf(fields, fields), {});
+  for (const [price, value] of [['１，２００円', 1200], ['¥3,000', 3000], ['', 0], ['0', 0]]) assert.deepEqual(changesOf(fields, { ...fields, price }), { price: value });
+  assert.deepEqual(changesOf(fields, { ...fields, tags: ' a 、c，c', why: ' 理由 ' }), { tags: ['a', 'c'], why: '理由' });
   for (const wrong of [{ name: ' ' }, { price: '-1' }, { price: 'abc' }, { url: 'javascript:alert(1)' }, { url: 'example.com' }, { url: 'https://' }]) {
     assert.deepEqual(Object.keys(errorsOf({ ...fields, ...wrong })), Object.keys(wrong), JSON.stringify(wrong));
   }

@@ -28,9 +28,9 @@ export function errorsOf(fields: WishFields): FieldErrors {
   };
 }
 
-/** Only the fields that the user changed, so that the others stay exactly as they are in Life. */
-export function changesOf(item: WishItem, fields: WishFields): WishChanges {
-  const before = fieldsOf(item), was = parse(before), now = parse(fields);
+/** `before` is what the form showed when it was opened. Only the fields that the user changed, so that the others stay exactly as they are in Life. */
+export function changesOf(before: WishFields, fields: WishFields): WishChanges {
+  const was = parse(before), now = parse(fields);
   const names = (Object.keys(before) as (keyof WishFields)[]).filter(name => before[name] !== fields[name] && JSON.stringify(was[name]) !== JSON.stringify(now[name]));
   return Object.fromEntries(names.map(name => [name, now[name]]));
 }

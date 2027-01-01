@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, type FormEvent } from 'react';
+import { useState, useMemo, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import type { WishItem, WishStatus, SortKey } from './types';
 import { useApi } from './useApi';
@@ -6,7 +6,6 @@ import CollectionPage from './components/CollectionPage';
 import ItemCard from './components/ItemCard';
 import FilterBar from './components/FilterBar';
 import WishEditor from './components/WishEditor';
-import { changesOf, fieldsOf } from './wishForm';
 import { sendable, useWishEdits, withEdits } from './wishEdits';
 import { isClosed, statusOf, STATUS_LABELS } from './wishStatus';
 
@@ -61,12 +60,6 @@ export default function WishlistPage({ user }: Props) {
     store.change(item, { status: to });
   };
   const undone = undo && items.find(item => item.id === undo.id && statusOf(item) === undo.to);
-  const finishEdit = useCallback((save: boolean) => {
-    const current = store.kept.draft;
-    store.setDraft(null);
-    if (save && current) store.change(current.seen, changesOf(current.seen, current.fields));
-  }, [store]);
-
   const open = filtered.filter(i => !isClosed(i));
   const totalPrice = open.reduce((sum, i) => sum + i.price, 0);
   const unpriced = open.filter(i => i.price === 0).length;
@@ -104,7 +97,7 @@ export default function WishlistPage({ user }: Props) {
       <div className="grid items-start gap-4 md:grid-cols-2">
         {filtered.map(item => 
           <ItemCard key={item.id} item={item} locked={edits.some(edit => edit.state !== 'waiting' && edit.seen.id === item.id)} onStatusChange={status => changeStatus(item, status)}
-            onEdit={() => { setUndo(null); store.setDraft({ seen: item, fields: fieldsOf(item) }); }} />
+            onEdit={() => { setUndo(null); store.openDraft(item); }} />
         )}
       </div>
     </CollectionPage>
@@ -134,6 +127,6 @@ export default function WishlistPage({ user }: Props) {
         </div>
       </>
     )}
-    {draft && <WishEditor key={draft.seen.id} draft={draft} onChange={fields => store.setDraft({ seen: draft.seen, fields })} onFinish={finishEdit} />}
+    {draft && <WishEditor key={draft.seen.id} draft={draft} onChange={store.type} onFinish={store.closeDraft} />}
   </>);
 }
