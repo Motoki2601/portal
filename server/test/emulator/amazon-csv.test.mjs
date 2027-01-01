@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { createCsvImporter, identity } from '../amazon-csv.mjs';
-import { csvFixture } from './csv-fixture.mjs';
+import { createCsvImporter, identity } from '../../amazon-csv.mjs';
+import { csvFixture } from '../csv-fixture.mjs';
 
 test('CSV transactions: concurrent retry, overrides, Gmail matching and review', async t => {
   assert(process.env.FIRESTORE_EMULATOR_HOST);
