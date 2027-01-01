@@ -3,7 +3,7 @@ import type { User } from 'firebase/auth';
 import { auth } from './firebase';
 import PageHeading from './components/PageHeading';
 import { parseReadingLog, type ReadingBook } from './readingLog';
-import { keptBooks, loadBooks } from './readingRequest';
+import { keptBooks, loadBooks, savedBooks } from './readingRequest';
 
 const views = ['作家別', '読了', '読みたい'] as const;
 type ShelfView = typeof views[number];
@@ -12,9 +12,10 @@ function searchText(value: string) {
   return value.normalize('NFKC').toLocaleLowerCase('ja').trim();
 }
 
-export default function ReadingShelf({ user }: { user: User }) {
+export default function ReadingShelf({ user }: { user: User | null }) {
   const fileInput = useId();
-  const [books, setBooks] = useState<ReadingBook[] | null>(() => keptBooks(user.uid));
+  const [books, setBooks] = useState<ReadingBook[] | null>(() => (user && keptBooks(user.uid)) ?? savedBooks(user?.uid));
+  const [previous, setPrevious] = useState(() => !(user && keptBooks(user.uid)) && books !== null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [view, setView] = useState<ShelfView>('作家別');
@@ -22,21 +23,23 @@ export default function ReadingShelf({ user }: { user: User }) {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
+    if (!user) return;
+    const { uid } = user;
     let active = true;
-    async function loadLife() {
+    async function loadLife(owner: User) {
       setLoading(true);
       try {
-        const nextBooks = await loadBooks(user);
-        if (active && auth.currentUser?.uid === user.uid) setBooks(nextBooks);
+        const nextBooks = await loadBooks(owner);
+        if (active && auth.currentUser?.uid === uid) setBooks(nextBooks);
       } catch {
-        if (active) setError(keptBooks(user.uid)
+        if (active) setError(keptBooks(uid) ?? savedBooks(uid)
           ? '最新の内容を取得できませんでした。前に取得した内容を表示しています。'
           : 'Lifeから取得できませんでした。時間をおいて再度開くか、ファイルを選択してください。');
       } finally {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setPrevious(false); }
       }
     }
-    void loadLife();
+    void loadLife(user);
     return () => { active = false; };
   }, [user]);
 
@@ -83,7 +86,7 @@ export default function ReadingShelf({ user }: { user: User }) {
     <div className="space-y-4">
       <PageHeading
         title="読書"
-        detail={books && `読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}
+        detail={books && <>{`読了 ${finished.length}冊、読みたい ${wishlist.length}冊`}{previous && <span role="status" className="ml-4 text-sm">更新中…</span>}</>}
         action={
           <div>
             <input id={fileInput} type="file" accept=".md,.markdown,text/markdown,text/plain" className="peer sr-only" onChange={loadFile} disabled={loading} />

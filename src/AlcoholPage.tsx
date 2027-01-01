@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { API, useApi } from './useApi';
+import { API } from './useApi';
+import { useSavedApi } from './saved';
 import PageHeading from './components/PageHeading';
 import StaleNotice from './components/StaleNotice';
 
@@ -89,8 +90,8 @@ function Photo({ user, drink }: { user: User; drink: Drink }) {
     : <p role="status" className="text-muted">写真を読み込んでいます。</p>;
 }
 
-export default function AlcoholPage({ user }: { user: User }) {
-  const { data, failed } = useApi<{ items: Drink[] }>(user, '/life/alcohols');
+export default function AlcoholPage({ user }: { user: User | null }) {
+  const { data, failed, previous } = useSavedApi<{ items: Drink[] }>(user, '/life/alcohols');
   // The open record is kept in the history, so that the back gesture returns to the list.
   const [selected, setSelected] = useState<string>(() => history.state?.item ?? '');
   useEffect(() => {
@@ -154,14 +155,14 @@ export default function AlcoholPage({ user }: { user: User }) {
             </Section>
           )}
         </div>
-        {drink.hasPhoto && <Photo key={drink.id} user={user} drink={drink} />}
+        {drink.hasPhoto && user && <Photo key={drink.id} user={user} drink={drink} />}
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <PageHeading title="お酒" detail={data && <>{tasted.length}件</>} />
+      <PageHeading title="お酒" detail={data && <>{tasted.length}件{previous && !failed && <span role="status" className="ml-4 text-sm">更新中…</span>}</>} />
       {data && failed && <StaleNotice />}
       {!data ? (
         <p role={failed ? 'alert' : 'status'} className="panel px-6 py-8 text-muted">

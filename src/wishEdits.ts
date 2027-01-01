@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { useCallback, useSyncExternalStore } from 'react';
 import type { WishChanges, WishItem } from './types';
 import { changesOf, fieldsOf, type WishFields } from './wishForm';
+import { save } from './saved';
 import { postApi, putApi, refetchApi } from './useApi';
 
 // Changes to the wishlist that Life does not have yet (see specs/010-wishlist-edit). They are sent
@@ -130,6 +131,7 @@ class Store {
         const saved = list.items.find(item => item.id === id);
         const onSaved = <T extends { seen: WishItem }>(other: T) => saved && other.seen.id === id ? { ...other, seen: saved } : other;
         putApi(this.user, PATH, list);
+        save(this.user.uid, PATH, list);
         this.set({ edits: this.kept.edits.filter(other => other.key !== edit.key).map(onSaved), draft: this.kept.draft && onSaved(this.kept.draft) });
         return;
       }
@@ -178,8 +180,10 @@ export function startWishEdits(user: User | null) {
   return () => { store.closed = true; };
 }
 
-export function useWishEdits(user: User) {
-  const store = storeOf(user);
-  const kept = useSyncExternalStore(store.subscribe, useCallback(() => store.kept, [store]));
+const noStore = () => () => {};
+
+export function useWishEdits(user: User | null) {
+  const store = user && storeOf(user);
+  const kept = useSyncExternalStore(store?.subscribe ?? noStore, useCallback(() => store?.kept ?? EMPTY, [store]));
   return { ...kept, store };
 }
