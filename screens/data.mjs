@@ -44,7 +44,7 @@ export const ANSWERS = {
     ],
   },
   '/news': { dates: ['2030-02-13', '2030-02-12', '2030-02-11', '2030-02-10', '2030-02-09', '2030-02-08'] },
-  '/news/2030-02-13': { html: page('<h1>架空のニュース</h1><p>画面の確認のための文章です。</p>') },
+  '/news/2030-02-13': { html: page('<style>body{background:#f7f6f3}</style><h1>架空のニュース</h1><p>画面の確認のための文章です。</p>') },
   '/life/updates': {
     items: [
       { date: '2030-02-12', area: 'ポータル', title: LONG, summary: '架空の概要です。', usage: '画面を開くだけで使えます。', note: '架空の補足です。', sources: [{ title: '架空の記事', url: 'https://example.com/a' }] },
@@ -55,7 +55,7 @@ export const ANSWERS = {
     weeks: [week('2030-02-03', '2030-02-09', 1234560, 1000000), week('2030-01-27', '2030-02-02', 1000000, 0), week('2029-12-30', '2030-01-05', 50000, 0)],
     months: [month('2030-02', '12', 3000000, 2234560), month('2030-01', '31', 3000000, 3100000), month('2029-11', '30', 3000000, 900000)],
   },
-  '/life/insights': { html: page('<h2>2/12（火）の振り返り</h2><p>架空の振り返りです。</p>') },
+  '/life/insights': { html: page('<style>body{background:#fff}article{border:1px solid #ccc;border-radius:12px;padding:16px}</style><article><h2>2/12（火）の振り返り</h2><p>架空の振り返りです。</p></article>') },
   '/life/wishlist': {
     items: [
       wish('1', {

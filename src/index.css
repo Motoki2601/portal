@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 /* 寸法・文字組み・罫線・フォーカス表示は、デジタル庁デザインシステムの
-   トークンとサンプル部品を参考にしている。色は無彩色とアクセント1色だけを使う。 */
+   トークンとサンプル部品を参考にしている。背景はベージュ、カードは白。
+   ベージュと区切り線は、ニュースのHTML（lab の news/）と同じ色にそろえる。 */
 @theme {
   /* 端末に入っている書体だけを使う。配信すると、文字が出てから整うまで1秒近くかかる */
   --font-sans: 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', Meiryo, sans-serif;
@@ -10,12 +11,13 @@
   --color-ink: #1a1a1a;
   --color-muted: #595959;
   --color-edge: #666666;   /* 入力欄など、操作できるものの枠 */
-  --color-line: #cccccc;   /* 区切り線とカードの枠 */
-  --color-subtle: #f2f2f2;
+  --color-paper: #f7f6f3;  /* 画面の背景。public/manifest.json の background_color も同じ色 */
+  --color-line: #e4e1da;   /* 区切り線とカードの枠 */
+  --color-subtle: #efece5;
 }
 
 @layer base {
-  body { @apply bg-white leading-[1.7] tracking-[0.02em] text-ink antialiased; }
+  body { @apply bg-paper leading-[1.7] tracking-[0.02em] text-ink antialiased; }
   button:not(:disabled), select, summary { cursor: pointer; }
   :focus-visible {
     outline: 4px solid #000;
