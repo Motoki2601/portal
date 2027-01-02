@@ -1,52 +1,68 @@
-import { useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
+import { dayLabel, newsPage } from './newsPage';
 import { latestNews, useMarkSeen } from './seen';
 import { useApi } from './useApi';
 import StaleNotice from './components/StaleNotice';
 
-const label = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 const failedText = '取得できませんでした。時間をおいて開き直してください。';
+const notice = 'px-4 py-2 text-sm sm:px-6';
 
-/** Shows the page as it was built. No scripts and no access to the portal; links open in a new tab. */
-function Page({ user, date, dates, datesFailed }: { user: User; date: string; dates: string[]; datesFailed: boolean }) {
+interface Result { html: string | null; failed: boolean }
+
+/** Loads one day and shows nothing. The number of days varies, and a hook cannot be called in a loop. */
+function Day({ user, date, onResult }: { user: User; date: string; onResult: (date: string, result: Result) => void }) {
   const { data, failed } = useApi<{ html: string }>(user, `/news/${date}`);
-  // Only the newest page counts as having seen the news.
-  useMarkSeen(user.uid, 'news', data && date === dates[0] ? latestNews({ dates }) : null);
-  if (!data) return failed ? <p role="alert" className="px-4 py-6">{failedText}</p> : <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>;
+  const html = data?.html ?? null;
+  // Before the browser paints, so that a kept page does not flash "loading".
+  useLayoutEffect(() => onResult(date, { html, failed }), [onResult, date, html, failed]);
+  return null;
+}
+
+/** Every day in one frame. No scripts and no access to the portal; links open in a new tab. */
+function Days({ user, dates, datesFailed }: { user: User; dates: string[]; datesFailed: boolean }) {
+  const [results, setResults] = useState<Record<string, Result>>({});
+  const onResult = useCallback((date: string, result: Result) => setResults(previous => ({ ...previous, [date]: result })), []);
+
+  // A frame that changes starts again from the top, so it waits until every day has an answer.
+  const settled = dates.every(date => results[date] && (results[date].html !== null || results[date].failed));
+  const page = useMemo(() => {
+    const days = dates.flatMap(date => results[date]?.html != null ? [{ date, html: results[date].html }] : []);
+    return settled && days.length ? newsPage(days) : null;
+  }, [settled, dates, results]);
+  const missing = dates.filter(date => results[date]?.failed && results[date].html === null);
+  const stale = datesFailed || dates.some(date => results[date]?.failed && results[date].html !== null);
+  // Only the newest day counts as having seen the news.
+  useMarkSeen(user.uid, 'news', page && !missing.includes(dates[0]) ? latestNews({ dates }) : null);
+
   return (
     <>
-      {(failed || datesFailed) && <StaleNotice className="px-4 py-2 text-sm sm:px-6" />}
-      <iframe title={`${label(date)}のニュース`} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={data.html} className="block min-h-0 w-full flex-1" />
+      {dates.map(date => <Day key={date} user={user} date={date} onResult={onResult} />)}
+      {!settled && <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>}
+      {settled && !page && <p role="alert" className="px-4 py-6">{failedText}</p>}
+      {page && (
+        <>
+          {stale && <StaleNotice className={notice} />}
+          {missing.length > 0 && <p role="alert" className={notice}>{missing.map(dayLabel).join('、')}のまとめは取得できませんでした。</p>}
+          <iframe title="ニュース" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={page} className="block min-h-0 w-full flex-1" />
+        </>
+      )}
     </>
   );
 }
 
 export default function News({ user }: { user: User }) {
   const { data, failed } = useApi<{ dates: string[] }>(user, '/news');
-  const [chosen, setChosen] = useState('');
-  const date = data?.dates.includes(chosen) ? chosen : data?.dates[0];
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <h1 className="sr-only">ニュース</h1>
-      {failed && !date && <p role="alert" className="px-4 py-6">{failedText}</p>}
-      {!data && !failed && <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>}
-      {data && !date && <p className="px-4 py-6 text-muted">直近2週間のまとめはありません。</p>}
-      {data && date && (
-        <>
-          <ul aria-label="公開した日" className="band flex shrink-0 gap-2 overflow-x-auto border-b border-line px-4 py-2 sm:px-6">
-            {data.dates.map(item => (
-              <li key={item}>
-                <button type="button" onClick={() => setChosen(item)} aria-pressed={item === date}
-                  className={`min-h-11 rounded-lg border px-3 text-sm whitespace-nowrap tabular-nums ${item === date ? 'border-accent bg-accent font-bold text-white' : 'border-line hover:bg-subtle'}`}>
-                  {label(item)}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Page key={date} user={user} date={date} dates={data.dates} datesFailed={failed} />
-        </>
-      )}
+      {!data ? (failed ? <p role="alert" className="px-4 py-6">{failedText}</p> : <p role="status" className="px-4 py-6 text-muted">読み込み中…</p>)
+        : data.dates.length === 0 ? (
+          <>
+            {failed && <StaleNotice className={notice} />}
+            <p className="px-4 py-6 text-muted">直近2週間のまとめはありません。</p>
+          </>
+        ) : <Days key={user.uid} user={user} dates={data.dates} datesFailed={failed} />}
     </div>
   );
 }
