@@ -36,6 +36,18 @@ const drink = (id, extra) => ({
   taste: '軽い', impression: '架空の感想。', again: '◎', date: '2030-01-10', shop: '架空の店', price: '1,500円', hasPhoto: false, ...extra,
 });
 
+// 50 articles, about what two busy weeks bring. The oldest day has the form used before 2027-01-02.
+const NEWS_DATES = ['2030-02-13', '2030-02-12', '2030-02-11', '2030-02-08', '2030-02-07'];
+const newsArticle = (number, top, detail) => `<article${top ? ' class="top"><span class="tag">今日の一番</span>' : '>'}<h2>${number % 7 === 3 ? LONG : `架空のニュース${number}`}</h2>
+<p>回答が速くなり、長い作業を続けやすくなったという、架空の要約です。</p><p class="use"><b>使い方：</b>架空の使い方です。<code>example --very-long-option=${'x'.repeat(40)}</code></p>
+${detail ? '<details><summary>詳細</summary><dl><dt>変わったこと</dt><dd>架空の、くわしい内容です。</dd><dt>使える人と条件</dt><dd>架空の有料プラン。版 9.9.1 以降。</dd><dt>注意点</dt><dd>架空の注意点です。</dd></dl></details>' : ''}
+<p class="sub">参照元：<a href="https://example.com/news/${number}" target="_blank" rel="noopener noreferrer">https://example.com/news/a-very-long-path-for-a-narrow-screen/${number}</a></p></article>`;
+const newsPage = day => {
+  const old = day === NEWS_DATES.length - 1;
+  const articles = Array.from({ length: 10 }, (_, index) => newsArticle(day * 10 + index + 1, index === 0, !old && index !== 2)).join('');
+  return page(`<main><h1>Claudeニュース</h1>${old ? `<p class="sub">今日の一番：架空</p><section><h3>2/1（金）発表</h3>${articles}</section>` : articles}</main>`);
+};
+
 export const ANSWERS = {
   '/health': { ok: true },
   '/calendar/events': {
@@ -51,8 +63,8 @@ export const ANSWERS = {
       { name: LONG, date: '2030-02-20', daysLeft: 7, confidence: 'medium' },
     ],
   },
-  '/news': { dates: ['2030-02-13', '2030-02-12', '2030-02-11', '2030-02-10', '2030-02-09', '2030-02-08'] },
-  '/news/2030-02-13': { html: page('<style>body{background:#f7f6f3}</style><h1>架空のニュース</h1><p>画面の確認のための文章です。</p>') },
+  '/news': { dates: NEWS_DATES },
+  ...Object.fromEntries(NEWS_DATES.map((date, day) => [`/news/${date}`, { html: newsPage(day) }])),
   '/life/updates': {
     items: [
       { date: '2030-02-12', area: 'ポータル', title: LONG, summary: '架空の概要です。', usage: '画面を開くだけで使えます。', note: '架空の補足です。', sources: [{ title: '架空の記事', url: 'https://example.com/a' }] },

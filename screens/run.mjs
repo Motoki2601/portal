@@ -155,6 +155,21 @@ async function look(browser, url, width) {
       await check(page, width, `${name}（1件）`);
       await page.goBack();
     }
+    if (name.endsWith('ニュース')) {
+      const frame = await (await page.locator('main iframe').elementHandle()).contentFrame();
+      const look = async label => {
+        if (await frame.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.add(`${width}px「${name}」：まとめが横にはみ出している（${label}）`);
+        pictures.push({ width, name: `${name}（${label}）`, image: await page.screenshot({ animations: 'disabled' }) });
+      };
+      await frame.locator('summary').first().click();
+      await look('詳細');
+      const last = frame.locator('article').last();
+      await last.scrollIntoViewIfNeeded();
+      const day = frame.locator('.day > h1').last();
+      if (Math.abs((await day.boundingBox()).y - (await page.locator('main iframe').boundingBox()).y) > 1) problems.add(`${width}px「${name}」：読んでいる記事の公開日が上に残らない`);
+      if (await frame.locator('article').count() !== 50) problems.add(`${width}px「${name}」：50件そろっていない`);
+      await look('最後');
+    }
     if (name.endsWith('解説')) {
       await page.locator('main li button').first().click();
       const inside = page.frameLocator('main iframe');
