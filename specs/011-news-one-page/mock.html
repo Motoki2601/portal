@@ -9,17 +9,19 @@ main{flex:1;overflow-y:auto;padding:0 16px 16px}section{max-width:640px;margin:0
 h2{font-size:16px;line-height:24px;margin:0 -16px;padding:10px 16px;position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line)}h3{font-size:17px;margin:4px 0}p{margin:12px 0}
 article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}.top{border:2px solid var(--accent)}.tag{color:var(--accent);font-size:13px;font-weight:700}
 .use{border-top:1px solid var(--line);padding-top:8px;margin-bottom:8px}.sub{color:var(--sub);font-size:13px;margin:0}a{color:var(--accent)}
+details{margin:4px 0 8px}summary{display:flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:7px;height:7px;margin:-4px 0 0 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}details[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+dl{margin:0 0 8px;padding:12px;border-radius:8px;background:var(--bg);font-size:15px}dt{font-weight:700}dd{margin:0 0 10px}dd:last-child{margin:0}
 </style></head><body>
 <div class="bar head"><b>PORTAL</b></div>
 <div class="bar tabs"><b>ニュース</b><span>解説</span><span>アップデート</span></div>
 <main>
 <section><h2>1/1（金）</h2>
-<article class=top><span class="tag">今日の一番</span><h3>（架空）新しいモデルが公開</h3><p>回答が速くなり、長い作業を続けやすくなりました。</p><p class="use"><b>使い方：</b>時間のかかる調べものを任せてみる。</p><p class="sub">参照元：<a href="https://example.com/news/1" target="_blank" rel="noopener noreferrer">https://example.com/news/1</a></p></article>
-<article><h3>（架空）定期タスクに失敗の通知が追加</h3><p>実行が失敗したときに、知らせを受け取れます。</p><p class="use"><b>使い方：</b>毎朝のタスクで通知をオンにする。</p><p class="sub">参照元：<a href="https://example.com/news/2" target="_blank" rel="noopener noreferrer">https://example.com/news/2</a></p></article>
+<article class=top><span class="tag">今日の一番</span><h3>（架空）新しいモデルが公開</h3><p>回答が速くなり、長い作業を続けやすくなりました。</p><p class="use"><b>使い方：</b>時間のかかる調べものを任せてみる。</p><details><summary>詳細</summary><dl><dt>変わったこと</dt><dd>長い文章を読み込ませたときの待ち時間が、前のモデルの約半分になりました。途中で止まらずに続けられる作業の長さも延びています。</dd><dt>使える人と条件</dt><dd>有料プランの全員。アプリでは今日から、APIでは来週から使えます。料金は前のモデルと同じです。</dd><dt>注意点</dt><dd>前のモデルは3か月後に終了します。名前を指定して使っている場合は、切り替えが必要です。</dd></dl></details><p class="sub">参照元：<a href="https://example.com/news/1" target="_blank" rel="noopener noreferrer">https://example.com/news/1</a></p></article>
+<article><h3>（架空）定期タスクに失敗の通知が追加</h3><p>実行が失敗したときに、知らせを受け取れます。</p><p class="use"><b>使い方：</b>毎朝のタスクで通知をオンにする。</p><details><summary>詳細</summary><dl><dt>変わったこと</dt><dd>失敗した時刻と、止まった手順の名前が通知に入ります。通知先はメールとアプリから選べます。</dd><dt>使える人と条件</dt><dd>版 9.9.1 以降。通知は最初はオフです。</dd><dt>注意点</dt><dd>成功したときの通知はありません。</dd></dl></details><p class="sub">参照元：<a href="https://example.com/news/2" target="_blank" rel="noopener noreferrer">https://example.com/news/2</a></p></article>
 <article><h3>（架空）会話の一覧が見やすく</h3><p>一覧の表示が整理され、古い会話を探しやすくなりました。</p><p class="use"><b>使い方：</b>外出先で過去の会話を探すときに使う。</p><p class="sub">参照元：<a href="https://example.com/news/3" target="_blank" rel="noopener noreferrer">https://example.com/news/3</a></p></article>
 </section>
 <section><h2>12/30（水）</h2>
-<article><h3>（架空）長い文章の読み込みが安く</h3><p>同じ資料を何度も読むときの費用が下がりました。</p><p class="use"><b>使い方：</b>同じ資料に続けて質問するときに使う。</p><p class="sub">参照元：<a href="https://example.com/news/4" target="_blank" rel="noopener noreferrer">https://example.com/news/4</a></p></article>
+<article><h3>（架空）長い文章の読み込みが安く</h3><p>同じ資料を何度も読むときの費用が下がりました。</p><p class="use"><b>使い方：</b>同じ資料に続けて質問するときに使う。</p><details><summary>詳細</summary><dl><dt>変わったこと</dt><dd>2回目以降に同じ資料を読む費用が、1回目の10分の1になりました。</dd><dt>使える人と条件</dt><dd>APIを使う全員。設定は要りません。</dd><dt>注意点</dt><dd>資料を1文字でも変えると、1回目として数えます。</dd></dl></details><p class="sub">参照元：<a href="https://example.com/news/4" target="_blank" rel="noopener noreferrer">https://example.com/news/4</a></p></article>
 <article><h3>（架空）作業の任せ方の実例</h3><p>仕事を小さく分けて任せる方法を紹介しています。</p><p class="use"><b>使い方：</b>任せる前に、終わりの条件を先に決める。</p><p class="sub">参照元：<a href="https://example.com/news/5" target="_blank" rel="noopener noreferrer">https://example.com/news/5</a></p></article>
 </section>
 <section><h2>12/28（月）</h2>
